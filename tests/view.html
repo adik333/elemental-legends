@@ -1,0 +1,11 @@
+<!DOCTYPE html><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import {Pipeline} from '../src/core/pipeline.js';import {bakeTextures} from '../src/world/textures.js';import {Level} from '../src/world/level.js';import {LEVELS} from '../src/world/levels.js';import {Sky} from '../src/world/sky.js';import {FX} from '../src/fx/fx.js';import {G} from '../src/core/shaderlib.js';import {flushWindows} from '../src/world/kit.js';
+const pl=new Pipeline(document.getElementById('c'));const Q={grass:.6,ssr:true,particles:1,maxParticles:6000,lights:6,debris:60};pl.opts.msaa=0;pl.setSize(innerWidth,innerHeight);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.08,2200);const game={pipeline:pl,scene,camera:cam,quality:Q,G};window.game=game;
+bakeTextures(pl.renderer,512);game.fx=new FX(game);const sky=new Sky(scene,pl.renderer,1024);
+window.load=i=>{if(game.level)game.level.dispose();const d=LEVELS[i];sky.apply(d.atmos);const L=game.level=new Level(game,d);d.build(L);flushWindows(L);L.finalize();scene.add(L.group);game.fx.setWeather(d.weather);const p=pl.post,a=d.atmos;p.exposure=a.exp;p.sat=a.sat;pl.mFin.uniforms.uLift.value.set(...a.lift);pl.mFin.uniforms.uGain.value.set(...a.gain);return pl.renderer.info.memory;};
+window.shot=(x,y,z,yaw,pitch,steps=40,abs)=>{const L=game.level;cam.position.set(x,(abs?0:L.h(x,z))+y,z);cam.rotation.set(pitch,yaw,0,'YXZ');for(let i=0;i<steps;i++){G.uTime.value+=.05;G.uPlayer.value.copy(cam.position);sky.update(.05,cam.position);L.update(.05,cam.position);game.fx.update(.05);}pl.render(scene,cam);return {calls:pl.renderer.info.render.calls,tris:pl.renderer.info.render.triangles};};
+window.ready=1;
+</script>

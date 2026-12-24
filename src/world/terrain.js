@@ -1,0 +1,109 @@
+// Heightfield terrain with splatted PBR layers, a reactive "scar" map (burn/frost/crack/trample) and GPU grass.
+import * as THREE from 'three';
+import { G, NOISE } from '../core/shaderlib.js';
+import { TEX } from './textures.js';
+import { plantRing, bladeRing } from './foliage.js';
+import { clamp, lerp } from '../core/util.js';
+
+/** Default edge of the detailed ground; a realm may ask for more with def.size. */
+export const SIZE = 400, N = 256, HALF = SIZE / 2;
+const SCAR = 512;
+/** Realms name bright greens; the ground wears a calmer, sunlit version of them. */
+const nat = (c, k = .5) => { const q = new THREE.Color(c), l = q.r * .3 + q.g * .6 + q.b * .1; return q.setRGB(l + (q.r - l) * .7, l + (q.g - l) * .7, l + (q.b - l) * .7).multiplyScalar(k); };
+
+export class Terrain {
+  constructor(def, quality) {
+    const S = this.size = def.size || SIZE, HALF = this.half = S / 2, CELL = this.cell = S / N; this.def = def; const h = this.h = new Float32Array((N + 1) * (N + 1));
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) h[j * (N + 1) + i] = def.height(i * CELL - HALF, j * CELL - HALF);
+    this.group = new THREE.Group(); this.scarData = new Uint8Array(SCAR * SCAR * 4);
+    this.scar = new THREE.DataTexture(this.scarData, SCAR, SCAR); this.scar.magFilter = this.scar.minFilter = THREE.LinearFilter; this.scar.needsUpdate = true; this.scarDirty = false; this.scarT = 0;
+    this._mesh(); this._grass(quality);
+  }
+  height(x, z) {
+    const HALF = this.half, CELL = this.cell, u = (x + HALF) / CELL, v = (z + HALF) / CELL;
+    if (u < 0 || v < 0 || u >= N || v >= N) return this.def.height(x, z);
+    const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * (N + 1) + i, h = this.h;
+    // match the triangle split used by the mesh so feet never float
+    return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + N + 1] - h[k]) * b
+      : h[k + N + 2] + (h[k + N + 1] - h[k + N + 2]) * (1 - a) + (h[k + 1] - h[k + N + 2]) * (1 - b);
+  }
+  normal(x, z, out) { const e = .9; return out.set(this.height(x - e, z) - this.height(x + e, z), 2 * e, this.height(x, z - e) - this.height(x, z + e)).normalize(); }
+  _splat(x, z, h) {
+    const e = 1.2, H = this.def.height, sl = Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e);
+    return this.def.splat(x, z, h, sl);
+  }
+  _grid(n, half, heightAt, splatAt) {
+    const pos = new Float32Array((n + 1) ** 2 * 3), sp = new Float32Array((n + 1) ** 2 * 4), idx = new Uint32Array(n * n * 6), c = 2 * half / n;
+    for (let j = 0, p = 0; j <= n; j++) for (let i = 0; i <= n; i++, p++) {
+      const x = i * c - half, z = j * c - half, y = heightAt(x, z, i, j); pos.set([x, y, z], p * 3); sp.set(splatAt(x, z, y), p * 4);
+    }
+    for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, d = a + n + 1, e = d + 1; idx.set([a, d, b, b, d, e], k); k += 6; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('splat', new THREE.BufferAttribute(sp, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals(); return g;
+  }
+  _mesh() {
+    const HALF = this.half;
+    const L = this.def.layers.map(k => TEX[k]), glow = this.def.lavaGlow;
+    const u = this.u = { tScar: { value: this.scar }, uTime: G.uTime, uLava: { value: new THREE.Color(glow ?? 0) }, uWet: { value: this.def.wet || 0 }, uSnow: { value: this.def.snow || 0 }, uGB: { value: nat(this.def.grass?.base ?? 0) }, uGT: { value: nat(this.def.grass?.tip ?? 0) }, uGOn: { value: this.def.grass ? 1 : 0 }, uCap: { value: this.def.cap ?? 78 }, uS3: { value: this.def.scale3 || .17 }, uRk: { value: new THREE.Color(this.def.rockCol ?? 0xffffff) } };
+    L.forEach((t, i) => { u['a' + i] = { value: t.a }; u['n' + i] = { value: t.n }; });
+    const m = this.mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat;varying vec4 vS;varying vec3 vW,vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=splat;vW=position;vNw=normal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec4 vS;varying vec3 vW,vNw;uniform sampler2D a0,a1,a2,a3,n0,n1,n2,n3,tScar;uniform float uTime,uWet,uSnow;uniform vec3 uLava,uGB,uGT;uniform float uGOn,uCap,uS3;uniform vec3 uRk;vec4 tn;vec3 tdw;float tH;vec4 scar;
+        ${NOISE}
+        void lay(sampler2D a,sampler2D n,vec2 uv,out vec4 c,out vec4 m){float k=vn(vW.xz*.045);c=mix(texture2D(a,uv),texture2D(a,uv.yx*.37+.3),smoothstep(.35,.65,k)*.75);m=mix(texture2D(n,uv),vec4(texture2D(n,uv.yx*.37+.3).yxzw),smoothstep(.35,.65,k)*.75);}`)
+        .replace('#include <map_fragment>', `
+        scar=texture2D(tScar,vW.xz/${this.size.toFixed(1)}+.5);vec4 c0,c1,c2,c3,m0,m1,m2,m3;vec2 q=vW.xz;
+        lay(a0,n0,q*.26,c0,m0);lay(a1,n1,q*.21,c1,m1);if(uS3>.2){c3=texture2D(a3,q*uS3);m3=texture2D(n3,q*uS3);c3.rgb*=.86+.28*vn(q*.09);}else lay(a3,n3,q*.17,c3,m3);
+        vec3 w3=pow(abs(normalize(vNw)),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 P=vW*.105;
+        c2=texture2D(a2,P.zy)*w3.x+texture2D(a2,P.xz)*w3.y+texture2D(a2,P.xy)*w3.z;vec4 rx=texture2D(n2,P.zy),ry=texture2D(n2,P.xz),rz=texture2D(n2,P.xy);m2=rx*w3.x+ry*w3.y+rz*w3.z;
+        vec4 c2b=texture2D(a2,P.zy*4.1)*w3.x+texture2D(a2,P.xz*4.1)*w3.y+texture2D(a2,P.xy*4.1)*w3.z;c2=mix(c2,c2b,.25);{float yy=vW.y+vn(vW.xz*.06)*5.+vn(vW.xz*.35)*.7;float st=vn(vec2(yy*.30,3.))*.7+vn(vec2(yy*1.1,9.))*.3;float ver=1.-w3.y;c2.rgb*=mix(vec3(1.),mix(vec3(.84,.86,.96),vec3(1.14,1.08,.98),smoothstep(.42,.58,st)),ver*.6);rx.xy+=vec2(0.,(st-.5)*.2)*ver;c2.rgb*=uRk;}
+        vec4 w=vS;w=max(w+(vec4(c0.a,c1.a,c2.a,c3.a)-.5)*.7*step(.01,w),0.);float mx=max(max(w.x,w.y),max(w.z,w.w));w=max(w-mx+.22,0.);w/=w.x+w.y+w.z+w.w;
+        vec4 cc=c0*w.x+c1*w.y+c2*w.z+c3*w.w;tn=m0*w.x+m1*w.y+m2*w.z+m3*w.w;tH=cc.a;
+        vec2 nn=(m0.xy*2.-1.)*w.x+(m1.xy*2.-1.)*w.y+(m3.xy*2.-1.)*w.w;
+        tdw=vec3(nn.x,0.,nn.y)+(vec3(0.,rx.y*2.-1.,rx.x*2.-1.)*w3.x+vec3(ry.x*2.-1.,0.,ry.y*2.-1.)*w3.y+vec3(rz.xy*2.-1.,0.)*w3.z)*w.z*1.25;
+        vec3 al=cc.rgb*cc.rgb*mix(1.,tn.a,.7);al*=.72+.56*vn(vW.xz*.021+3.);{float gw=w.x;float lm=dot(al,vec3(.3,.6,.1));al=mix(al,mix(uGB,uGT,.30+.5*vn(vW.xz*.16))*(.35+lm*4.)*mix(vec3(1.),vec3(.52,.74,.62),smoothstep(70.,210.,distance(vW,cameraPosition))),gw*uGOn*.6);}
+        {float cp=smoothstep(uCap,uCap+14.,vW.y+(vn(vW.xz*.05)-.5)*34.)*smoothstep(.30,.62,normalize(vNw).y+(tH-.5)*.25);al=mix(al,vec3(.80,.87,.97),cp);tdw*=1.-cp*.6;}
+        if(uSnow>0.){float sn=smoothstep(-46.,-40.,vW.z+step(18.,vW.y)*200.)*smoothstep(.45,.8,normalize(vNw).y+(tH-.5)*.3)*uSnow;al=mix(al,vec3(.78,.85,.96),sn);tdw*=1.-sn*.6;}
+        float bn=vn(vW.xz*3.)*.3+vn(vW.xz*9.)*.2;float burn=smoothstep(.2,.65,scar.r+bn*step(.02,scar.r)-.15);al=mix(al,vec3(.012,.010,.009)*(.6+tH),burn*.93);
+        float ck=scar.b;if(ck>.02){vec2 cq=vW.xz*1.1;vec2 ci=floor(cq);float d1=9.,d2=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 r=g+h22(ci+g)-fract(cq);float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}float cl=smoothstep(.16*ck,.0,sqrt(d2)-sqrt(d1))*smoothstep(.05,.5,ck);al*=1.-cl*.9;tdw*=1.+cl;}
+        float ice=smoothstep(.25,.7,scar.g+bn*.4*step(.02,scar.g));al=mix(al,vec3(.55,.75,.9),ice*.75);
+        diffuseColor.rgb*=al;`)
+        .replace('#include <roughnessmap_fragment>', `float pud=uWet*smoothstep(.55,.40,tH)*smoothstep(.75,.98,normalize(vNw).y);float roughnessFactor=mix(tn.b,.25,uWet*.45);roughnessFactor=mix(roughnessFactor,.05,pud);diffuseColor.rgb*=1.-uWet*.35;tdw*=1.-pud*.8;roughnessFactor=mix(roughnessFactor,.12,ice);`)
+        .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(tdw,0.)).xyz*.7);')
+        .replace('#include <emissivemap_fragment>', `{float lv=smoothstep(.40,.06,c3.a)*w.w;float f=.55+.45*vn(vW.xz*.5+uTime*.25);totalEmissiveRadiance+=uLava*lv*f*(.4+1.4*vn(vW.xz*.12-uTime*.05));}`);
+    };
+    m.customProgramCacheKey = () => 'ground' + this.size;
+    const inner = new THREE.Mesh(this._grid(N, HALF, (x, z, i, j) => this.h[j * (N + 1) + i], (x, z, h) => this._splat(x, z, h)), m);
+    inner.receiveShadow = true; inner.castShadow = true;
+    const R = 900, on = 200, outer = new THREE.Mesh(this._grid(on, R, (x, z) => { const e = Math.max(Math.abs(x), Math.abs(z)); return this.def.height(x, z) - (e < HALF - 2 ? 14 : 0); }, (x, z, h) => this._splat(x, z, h)), m);
+    // the ground is drawn in tiles, so whatever lies outside the view costs nothing
+    this.inner = inner; const T = 6, st = N / T, g = inner.geometry, ix = g.index.array; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, tiles = []; for (let b = 0; b < T; b++) for (let a = 0; a < T; a++) { const x0 = Math.round(a * st), x1 = Math.round((a + 1) * st), z0 = Math.round(b * st), z1 = Math.round((b + 1) * st), I = new Uint32Array((x1 - x0) * (z1 - z0) * 6); let o = 0, lo = 1e9, hi = -1e9; for (let j = z0; j < z1; j++) { const s = (j * N + x0) * 6; I.set(ix.subarray(s, s + (x1 - x0) * 6), o); o += (x1 - x0) * 6; for (let i = x0; i <= x1; i++) { const h = this.h[j * (N + 1) + i]; if (h < lo) lo = h; if (h > hi) hi = h; } } const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(I, 1)); const C = this.cell, cx = (x0 + x1) / 2 * C - HALF, cz = (z0 + z1) / 2 * C - HALF, r = Math.hypot((x1 - x0) * C / 2, (z1 - z0) * C / 2, (hi - lo) / 2 + 3); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, (lo + hi) / 2, cz), r); const m2 = new THREE.Mesh(q, m); m2.receiveShadow = m2.castShadow = true; tiles.push(m2); }
+    this.group.add(...tiles, outer); this.group.matrixAutoUpdate = false;
+  }
+  /** Paint a reaction into the ground. ch: 0 burn, 1 frost, 2 crack, 3 trample. */
+  paint(x, z, r, ch, amt = 1) {
+    const HALF = this.half, s = SCAR / this.size, cx = (x + HALF) * s, cz = (z + HALF) * s, R = r * s, d = this.scarData;
+    for (let j = Math.max(0, cz - R | 0); j <= Math.min(SCAR - 1, cz + R + 1); j++) for (let i = Math.max(0, cx - R | 0); i <= Math.min(SCAR - 1, cx + R + 1); i++) {
+      const q = 1 - Math.hypot(i - cx, j - cz) / R; if (q <= 0) continue; const k = (j * SCAR + i) * 4 + ch; d[k] = Math.max(d[k], Math.min(255, amt * 255 * Math.min(1, q * 1.8)));
+      if (ch === 0) d[k + 1] = d[k + 1] * (1 - q);
+    }
+    this.scarDirty = true;
+  }
+  update(dt) { this.scarT -= dt; if (this.scarDirty && this.scarT <= 0) { this.scar.needsUpdate = true; this.scarDirty = false; this.scarT = .08; } if (this.grass) { const u = this.gu, c = this.eye; u.uCam.value.copy(G.uPlayer.value); if (c) { if (c.position.distanceToSquared(u.uCam.value) > 90) u.uCam.value.copy(c.position); const e = c.matrixWorld.elements, l = Math.hypot(e[8], e[10]), k = Math.min(1, l * 1.5) / (l || 1); u.uFw.value.set(-e[8] * k, -e[10] * k); } } }
+  _grass(q) {
+    const cfg = this.def.grass; if (!cfg || q.grass <= 0) return; const HALF = this.half, CELL = this.cell, SIZE = this.size;
+    const data = new Float32Array((N + 1) ** 2 * 4), pos = this.inner.geometry.attributes.splat, nor = this.inner.geometry.attributes.normal;
+    for (let k = 0; k < (N + 1) ** 2; k++) { const x = (k % (N + 1)) * CELL - HALF, z = (k / (N + 1) | 0) * CELL - HALF, water = this.def.water !== undefined && this.h[k] < this.def.water + .35 ? 0 : 1; data.set([this.h[k], clamp((pos.getX(k) - .35) * 2) * water * (cfg.mask ? cfg.mask(x, z) : 1), nor.getX(k), nor.getZ(k)], k * 4); }
+    const tex = new THREE.DataTexture(data, N + 1, N + 1, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
+    const c = x => nat(x); this.gu = { tHm: { value: tex }, tScar: { value: this.scar }, uTime: G.uTime, uCam: { value: new THREE.Vector3() }, uFw: { value: new THREE.Vector2() }, uWind: G.uWind, uCA: { value: c(cfg.base) }, uCB: { value: c(cfg.tip) }, uCD: { value: c(cfg.dry) }, uGH: { value: cfg.h || .7 }, uSunDir: G.uSunDir, uSunCol: G.uSunCol };
+    const R1 = 26 + 12 * q.grass, a2c = q.msaa > 0, add = o => { const m = plantRing(this, N, { a2c, ...o }); if (m) { this.group.add(m); this.grass = m; } };
+    const R0 = 13 + 4 * q.grass; this.group.add(this.grass = bladeRing(this, N, { count: Math.round(8200 * q.grass), R: R0, blades: 13 }));
+    add({ count: Math.round(15000 * q.grass), R: R1, inner: R0, quads: 2, wide: 1.8 }); if (q.grass >= .5) add({ count: Math.round(13000 * q.grass), R: 60 + 40 * q.grass, inner: R1, quads: 2, size: 1.2, wide: 3, jit: 2.2 });
+    if (this.def.flowers) add({ count: Math.round(2600 * q.grass), R: 20 + 14 * q.grass, quads: 2, jit: .5, flowers: this.def.flowers });
+  }
+  /** Forget every mark painted so far. */
+  wipe() { this.scarData.fill(0); this.scarDirty = true; }
+  dispose() { this.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); this.scar.dispose(); this.gu?.tHm.value.dispose(); }
+}
