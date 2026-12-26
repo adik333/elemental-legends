@@ -79,7 +79,9 @@ export class Steed {
   }
   /** The camera hangs behind the wings, high enough to see over them. */
   camera(dt, c, P) {
-    const L = this.g.level, k = P.third * P.third * (3 - 2 * P.third), p = P._pv ||= V(), b = P._bk ||= V(), o = P._ro ||= {}; if (k <= 0) { P.camD = 0; c.rotation.z += this.bank * .35 + this.spin; return; } const want = 15.5 * this.s + clamp(this.vel.length() / 60) * 5 + (this.comet > 0 ? 3 : 0); p.copy(P.eye); p.y += 5.6 * this.s; b.copy(P.fwd).negate(); const h = L.ray(p, b, want + .5, o, .5), d = h.type ? Math.max(3, h.d - .5) : want; this.cd = d < (this.cd ?? d) ? d : damp(this.cd ?? d, d, 4, dt); p.addScaledVector(b, this.cd); const gy = L.h(p.x, p.z) + .6; if (p.y < gy) p.y = gy; c.position.lerpVectors(P.eye, p, k); P.camD = c.position.distanceTo(P.eye);
+    const L = this.g.level, k = P.third * P.third * (3 - 2 * P.third), p = P._pv ||= V(), b = P._bk ||= V(), o = P._ro ||= {}; if (k <= 0) { P.camD = 0; c.rotation.z += this.bank * .35 + this.spin; return; } const want = 15.5 * this.s + clamp(this.vel.length() / 60) * 5 + (this.comet > 0 ? 3 : 0); p.copy(P.eye);
+    // the boom never dips under the belly, and climbs over the wings while the dragon is still turning
+    const lag = Math.min(1, Math.abs(angDiff(this.yaw, P.yaw + Math.PI)) / 1.2), q = Math.min(P.pitch, Math.max(-.1, this.pit) + .16 + Math.max(0, P.pitch) * .35 - lag * .2); this.boomQ = damp(this.boomQ ?? q, q, 7, dt); this.boomY = damp(this.boomY ?? 0, lag * 5, 5, dt); p.y += (5.6 + this.boomY) * this.s; b.set(Math.sin(P.yaw) * Math.cos(this.boomQ), -Math.sin(this.boomQ), Math.cos(P.yaw) * Math.cos(this.boomQ)); const h = L.ray(p, b, want + .5, o, .5), d = h.type ? Math.max(3, h.d - .5) : want; this.cd = d < (this.cd ?? d) ? d : damp(this.cd ?? d, d, 4, dt); p.addScaledVector(b, this.cd); const gy = L.h(p.x, p.z) + .6; if (p.y < gy) p.y = gy; c.position.lerpVectors(P.eye, p, k); P.camD = c.position.distanceTo(P.eye);
   }
 
   // ---- without a rider ---------------------------------------------------------

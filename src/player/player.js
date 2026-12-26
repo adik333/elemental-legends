@@ -73,7 +73,7 @@ export class Player {
   }
   /** A camera that leaves the shoulder and circles the hero. kind: 'art' for great arts, 'rest' when nobody touches the controls, 'photo' for pictures. */
   film(kind, dur = 1e9) {
-    const g = this.g, f = this.fc; if (g.arena || g.cine.active || this.third < .9 || this.dead || kind !== 'photo' && !g.settings.cinema || f && f.kind === kind) return; const ph = kind === 'photo'; this.fc = { kind, dur, t: 0, k: f?.k || 0, s: Math.random() < .5 ? -1 : 1, yaw: ph ? 2.5 : 0, pit: .06, d: 2.7, out: false, had: g.timeScale };
+    const g = this.g, f = this.fc; if (g.arena || g.cine.active || this.third < .9 || this.dead || kind !== 'photo' && !g.settings.cinema || f && f.kind === kind) return; if (kind === 'art' && !this.flying) { const q = V(this.pos.x, this.sy + 1.3, this.pos.z), o = V(); for (let i = 0; i < 8; i++) if (g.level.ray(q, o.set(Math.sin(i * .785), .12, Math.cos(i * .785)), 3, this._ff ||= {}, .2).type) return; } const ph = kind === 'photo'; this.fc = { kind, dur, t: 0, k: f?.k || 0, s: Math.random() < .5 ? -1 : 1, yaw: ph ? 2.5 : 0, pit: .06, d: 2.7, out: false, had: g.timeScale };
     g.ui.hud(false); g.ui.film(kind); if (ph) { this.abil.cancel(); g.timeScale = 0; g.body.rig.face?.wake(); }
   }
   filmEnd() { const f = this.fc; if (!f || f.out) return; f.out = true; this.g.ui.hud(true); this.g.ui.film(null); if (f.kind === 'photo') this.g.timeScale = 1; }
