@@ -46,7 +46,7 @@ export class Abilities {
   tickCd(dt) { const r = dt * (1 + this.pr.v('cdr')) * (this.p.overdrive > 0 ? 2 : 1) * (this.p.surgeT > 0 ? 1.7 : 1); for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] -= r; this.busy -= dt; this.p.castGlow = damp(this.p.castGlow, this.hold ? .5 + this.charge * .8 : 0, 5, dt); this._surge(dt); }
   /** The player's own hands. */
   update(dt) {
-    const p = this.p, I = this.g.input; this.sense(dt); this.tickCd(dt); if (p.dead || p.locked) { if (this.hold) this.cancel(); return; }
+    const p = this.p, I = this.g.input; this.sense(dt); this.tickCd(dt); if (p.dead || p.locked) { if (this.hold) this.cancel(); return; } if (p.mount) return p.mount.arts(dt);
     const EL = this.g.arena ? ELEMENTS.filter(e => this.g.arena.mayUse(e)) : ELEMENTS.filter(e => p.avail[e] !== false || e !== 'storm'); ELEMENTS.forEach((e, i) => I.hit('el' + (i + 1)) && this.select(e)); if (I.wheel && EL.length > 1) this.select(EL[(EL.indexOf(p.el) + (I.wheel > 0 ? 1 : EL.length - 1)) % EL.length]);
     if (I.hit('dash') && this.pr.has('dash')) this.try('dash'); if (I.hit('ult')) this.try('convergence');
     if (this.hold) return this._holding(dt, I.is(ABILITIES[this.hold].slot));

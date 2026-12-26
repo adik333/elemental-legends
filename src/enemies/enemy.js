@@ -153,7 +153,7 @@ export class Enemy {
   damage(o) {
     if (this.dead || this.state === 'spawn' && this.off < -1) return 0; const g = this.g, F = g.fx, el = o.el, s = this.st, c = this.center(V()); let k = 1, poise = o.poise ?? 10, word = null; const dir = o.dir || V();
     if (this.state === 'idle') { this.alert(); if (!o.tick && this.kind !== 'boss') k *= 1.25; }
-    if (this.el) { if (WEAK[this.el] === el) { k *= 1.6; poise *= 1.5; if (!o.tick) word = ['Weakness', el]; } else if (this.el === el) { k *= .35; if (!o.tick) word = ['Resisted', el]; } }
+    if (this.el) { if ((this.weak || WEAK[this.el]) === el) { k *= 1.6; poise *= 1.5; if (!o.tick) word = ['Weakness', el]; } else if (this.el === el) { k *= .35; if (!o.tick) word = ['Resisted', el]; } }
     // elemental chemistry
     if (el === 'fire' && s.wet > 0 && !o.tick) { k *= 1.5; s.wet = 0; F.steam(c, 18, 1.1, 4); g.audio.play('steam', c, .8); word = ['Vaporize', 'fire']; } if (el === 'fire' && s.freeze > 0) { this.thaw(); k *= 1.3; word = ['Melt', 'fire']; }
     if (el === 'water' && s.burn > 0) { s.burn = 0; if (!o.tick) { k *= 1.4; F.steam(c, 18, 1.1, 4); g.audio.play('steam', c, .8); word = ['Steam Burst', 'water']; } } if ((el === 'earth' || el === 'impact') && s.freeze > 0 && !o.tick) { k *= 2.5; this.thaw(true); poise = 200; word = ['Shatter', 'ice']; }

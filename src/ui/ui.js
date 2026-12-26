@@ -9,6 +9,7 @@ import { clamp, V, TAU } from '../core/util.js';
 import { t, loc, lang, setLang } from '../core/i18n.js';
 import { ArenaUI } from './arena.js';
 import { needOf } from '../net/build.js';
+import { STEED } from '../player/mount.js';
 
 const NAME = { fire: 'Fire', earth: 'Earth', water: 'Water', air: 'Air', storm: 'Lightning' }, $ = (h) => { const q = document.createElement('template'); q.innerHTML = h.trim(); return loc(q.content.firstElementChild); };
 const ART = i => `<img class="art" src="assets/realms/${i}.jpg" alt="">`, CV = a => `var(--${a.el})`;
@@ -45,7 +46,8 @@ export class UI {
   }
   hud(on) { this.hudEl.classList.toggle('off', !on); }
   element(el) {
-    this.slEl = el; this.hudEl.style.setProperty('--el', `var(--${el})`); this.r.med.innerHTML = icon(el); for (const e of this.r.els.children) e.classList.toggle('on', e.dataset.e === el); const S = this.r.sl; S.textContent = ''; this.slots = []; const add = (id, key, gap) => { const a = ABILITIES[id], has = this.g.player.prog.has(id), d = $(`<div class="slot ${has ? '' : 'lock'} ${gap ? 'gap' : ''}" style="--c:${CV(a)}">${icon(has ? id : 'lock')}<div class="cd"></div><span class="n"></span>${has ? '' : `<span class="lv">Lv ${this.g.arena?.war ? needOf(id) : a.lvl}</span>`}<kbd>${this.k(key)}</kbd></div>`); S.append(d); this.slots.push({ id, a, d, cd: d.querySelector('.cd'), n: d.querySelector('.n'), was: 0 }); };
+    this.slEl = el; this.hudEl.classList.toggle('riding', !!this.g.player.mount); this.hudEl.style.setProperty('--el', `var(--${el})`); this.r.med.innerHTML = icon(el); for (const e of this.r.els.children) e.classList.toggle('on', e.dataset.e === el); const S = this.r.sl; S.textContent = ''; this.slots = []; const add = (id, key, gap) => { const a = ABILITIES[id], has = this.g.player.prog.has(id), d = $(`<div class="slot ${has ? '' : 'lock'} ${gap ? 'gap' : ''}" style="--c:${CV(a)}">${icon(has ? id : 'lock')}<div class="cd"></div><span class="n"></span>${has ? '' : `<span class="lv">Lv ${this.g.arena?.war ? needOf(id) : a.lvl}</span>`}<kbd>${this.k(key)}</kbd></div>`); S.append(d); this.slots.push({ id, a, d, cd: d.querySelector('.cd'), n: d.querySelector('.n'), was: 0 }); };
+    if (this.g.player.mount) { this.r.med.innerHTML = icon('dragon'); for (const a of STEED) { const d = $(`<div class="slot" style="--c:var(--fire)">${icon(a.ic)}<div class="cd"></div><span class="n"></span><kbd>${this.k(a.slot)}</kbd></div>`); S.append(d); this.slots.push({ id: a.id, a, d, cd: d.querySelector('.cd'), n: d.querySelector('.n'), was: 0 }); } return; }
     for (const s of ['Mouse0', 'Mouse2', 's1', 's2', 's3', 's4', 's5']) { const id = Object.keys(ABILITIES).find(k => ABILITIES[k].el === el && ABILITIES[k].slot === s); if (id) add(id, s); } add(el === 'air' && !this.g.prog.has('flight') ? 'soar' : 'flight', 'fly', true); add('convergence', 'ult');
   }
   /** Banner and timer for a comet, a full moon or a thunderstorm. */
