@@ -12,6 +12,8 @@ export const STYLE = {
   air: { roof: 'roofBlue', ridge: 'gold', post: 'woodOrange', wall: 'plaster', eave: 'woodOrange', col: 'woodOrange', band: 'gold', banner: 'clothGold', lamp: 0xffd070 },
   water: { col: 'plaster', roof: 'roofDeep', ridge: 'silver', post: 'woodBlue', wall: 'plasterBlue', eave: 'woodBlue', band: 'silver', banner: 'clothBlue', lamp: 0x9fe8ff },
   fire: { col: 'woodBlack', roof: 'roofRed', ridge: 'gold', post: 'woodBlack', wall: 'plasterRose', eave: 'woodBlack', band: 'gold', banner: 'cloth', lamp: 0xff7a30 },
+  light: { col: 'marble', roof: 'roofDawn', ridge: 'gold', post: 'marbleTrim', wall: 'marble', eave: 'gold', band: 'gold', banner: 'clothDawn', lamp: 0xffc860 },
+  dark: { col: 'obsidian', roof: 'roofVoid', ridge: 'darkMetal', post: 'obsidian', wall: 'obsidian', eave: 'darkMetal', band: 'darkMetal', banner: 'clothVoid', lamp: 0xa24cff },
   crown: { roof: 'roofGold', ridge: 'gold', post: 'woodRed', wall: 'plaster', eave: 'woodRed', band: 'gold', banner: 'clothPink', lamp: 0xffc060 },
 };
 export const styleOf = L => STYLE[L.def.style || 'vale'];

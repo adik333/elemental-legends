@@ -1,6 +1,7 @@
 // Every castable ability: input, cost, cooldown, first-person animation, effect, sound and damage.
 import * as THREE from 'three';
 import { ABILITIES, ELEMENTS } from '../game/progression.js';
+import { needOf } from '../net/build.js';
 import { PAL, T } from '../fx/fx.js';
 import { G } from '../core/shaderlib.js';
 import { Tube, waterMat, windMat, angle } from './spells.js';
@@ -36,7 +37,7 @@ export class Abilities {
   ready(id) { return this.pr.has(id) && !(this.cd[id] > 0); }
   deny(msg, k) { if (!this.local || (this.fail[k] || 0) > G.uTime.value) return; this.fail[k] = G.uTime.value + 1.1; this.g.ui.hint(msg); this.g.audio.play('deny'); }
   can(id, quiet) {
-    const a = ABILITIES[id]; if (!this.pr.has(id)) { quiet || this.deny(`${a.name} unlocks at level ${a.lvl}`, id); return false; } if (this.p.avail?.[a.el] === false) { quiet || this.deny(this.why[a.el], a.el); return false; }
+    const a = ABILITIES[id]; if (!this.pr.has(id)) { quiet || this.deny(`${a.name} unlocks at level ${this.g.arena?.war ? needOf(id) : a.lvl}`, id); return false; } if (this.p.avail?.[a.el] === false) { quiet || this.deny(this.why[a.el], a.el); return false; }
     if (this.cd[id] > 0) { return false; } if (this.p.en < a.cost * (a.hold ? .25 : 1)) { quiet || this.deny('Not enough energy', 'en'); return false; } return true;
   }
   spend(id, k = 1) { const a = ABILITIES[id]; this.p.en -= a.cost * k * (this.g.celest?.cheap(a.el, this.p) ?? 1); this.p.enWait = .55; this.cd[id] = a.cd * (id === 'dash' ? 1 - this.pr.v('dashCd') : 1) * (this.g.arena ? .8 : 1); if (this.local) this.g.stats.casts++; }

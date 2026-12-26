@@ -22,7 +22,7 @@ export class Mage {
   aim(max) { return Player.prototype.aim.call(this, max); }
   look() { const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch); this.flat.set(-sy, 0, -cy); this.right.set(cy, 0, -sy); this.dir.set(-sy * cp, Math.sin(this.pitch), -cy * cp); this.eye.set(this.pos.x, this.pos.y + 1.62, this.pos.z); }
   frame(dt) {
-    this.look(); this.sy = this.grounded ? damp(this.sy || this.pos.y, this.pos.y, 18, dt) : this.pos.y; if (Math.abs(this.sy - this.pos.y) > 1) this.sy = this.pos.y; this.inv -= dt; this.hurtT += dt; this.overdrive -= dt; if (this.armorT > 0) this.armorT -= dt; this.hands.armor = damp(this.hands.armor, this.armorT > 0 ? 1 : 0, 6, dt); this.wardT -= dt; if (!this.ghost) this.en = Math.min(this.maxEn, this.en + 17 * dt);
+    this.look(); this.sy = this.grounded ? damp(this.sy || this.pos.y, this.pos.y, 18, dt) : this.pos.y; if (Math.abs(this.sy - this.pos.y) > 1) this.sy = this.pos.y; this.inv -= dt; this.hurtT += dt; this.overdrive -= dt; if (this.armorT > 0) this.armorT -= dt; this.hands.armor = damp(this.hands.armor, this.armorT > 0 ? 1 : 0, 6, dt); this.wardT -= dt; if (!this.ghost) this.en = Math.min(this.maxEn, this.en + (this.enR ?? 17) * dt);
     const w = this.g.level.water; this.swim = !!w && !this.flying && !w.iceAt(this.pos.x, this.pos.z) && this.pos.y < w.y - .95; this.hands.update(dt); this.body.update(dt, this); this.abil.drive(dt);
   }
   dispose() { this.abil.cancel(); this.body.dispose(); }

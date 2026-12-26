@@ -41,6 +41,7 @@ It listens on `PORT` (8000 by default). `render.yaml` is a blueprint for Render.
 | Drink a flask | H |
 | Third or first person | V |
 | Photo mode | P |
+| Market, quick purchase, go home (battle 5 x 5) | B, G, N |
 | Skills and journal | Tab |
 
 All keys can be changed in Settings. The language switch is on the title screen and in Settings. The camera, motion blur, cinematic camera moments and the graphics quality (Low, Medium, High, Ultra) are there too.
@@ -55,6 +56,18 @@ Now and then the sky turns. Under the Great Comet fire grows enormous, under the
 
 "Battle 5 x 5" on the title screen opens rooms for up to ten people. Everyone picks one of five mages. Bots fill the empty seats, or you can play with bots alone.
 
+At 5 x 5 the battle is always the war of the Rift: one large map with a realm of Light and a realm of Dark, in first or third person.
+
+- Soldiers of both sides march along three roads every 30 seconds. The last blow on one gives the most gold; everyone near gains experience.
+- Levels go up to 15. Every mage starts with three arts and wakes the rest at levels 2, 4, 6, 8 and 12.
+- The market (B, or G for the suggested thing) sells 23 things. Small ones combine into strong ones.
+- Sixteen towers guard the roads. Break both towers of one road and the enemy dragon can be wounded. The side that slays the dragon wins.
+- After fourteen minutes the Eclipse comes: towers crumble faster and both dragons can be wounded. Four minutes later it starts to devour the dragons, sooner the one whose side has lost more towers, so a war never drags on.
+- Beasts in the woods, runes at the river and a Colossus at the ford give gold and passing strength.
+- N takes you home to the healing spring, H drinks a flask, Tab shows the score.
+
+Smaller rooms, from 1 x 1 to 4 x 4, are short duels in seven arenas.
+
 Online rooms use `server.js` on the game's own site (`src/net/site.js`), or the `room` capability when the game is opened as an artifact on claude.ai. There, only signed-in people invited to the artifact can join. Without either, the arena still works with bots.
 
 - The server only passes messages on. Each player's browser moves its own mage and decides what hurts it; one player (the host) also runs the bots, the clock and the score. If the host leaves or hides the tab, another player takes over.
@@ -65,6 +78,7 @@ Online rooms use `server.js` on the game's own site (`src/net/site.js`), or the 
 - `src/main.js`: game state, loop, damage, saving, quality
 - `src/core`: rendering pipeline, translations (`i18n.js`), input, procedural audio, helpers
 - `src/net`: rooms (`link.js`), the match everyone agrees on (`party.js`), fighters moved from afar (`fighter.js`), the arena itself (`arena.js`)
+- `src/net/rift.js`: the war of the Rift. Soldiers, towers and dragons are in `things.js`, their drawing in `legion.js` and `src/enemies/dragon.js`, levels and things of the market in `build.js`, the bots in `riftbot.js`, the map in `src/world/rift.js`, the screen in `src/ui/rift.js`
 - `src/world`: terrain, water, lava, sky, building kit, eastern architecture (`east.js`), realm dressing (`dress.js`), meadows, birds and kites (`life.js`), photographed surfaces (`textures.js`), leaves and grass (`foliage.js`), distant copies of trees and rocks (`lod.js`), street props (`street.js`), the levels
 - `src/fx`: particles, effects, the flight jets (`jet.js`)
 - `src/player`: hands, the third-person hero, abilities, spells, movement
@@ -78,6 +92,8 @@ Online rooms use `server.js` on the game's own site (`src/net/site.js`), or the 
 ```bash
 MISSION=1 LG=ru node tests/harness.js tests/bot.js
 ```
+
+`tests/net.js` plays a room with several players at once (`N=3 Z=5 node tests/net.js`). `tests/keys.js` plays the first minute of the war with a real mouse and keyboard (`node tests/keys.js`).
 
 `LG=ru` runs in Russian and reports any text that has no translation.
 

@@ -1,0 +1,9 @@
+<!DOCTYPE html><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import {DragonRig} from '../src/enemies/dragon.js';import {G} from '../src/core/shaderlib.js';
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});R.setSize(innerWidth,innerHeight,false);R.toneMapping=THREE.ACESFilmicToneMapping;R.shadowMap.enabled=true;const S=new THREE.Scene();S.background=new THREE.Color(0x8fa8c8);const c=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,300);
+const sun=new THREE.DirectionalLight(0xfff0d8,3.6);sun.position.set(14,26,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20});S.add(sun,new THREE.HemisphereLight(0xcfe0ff,0x807060,1.6));G.uSunDir.value.copy(sun.position).normalize();G.uSunCol.value.set(1,.85,.6);
+const gr=new THREE.Mesh(new THREE.CircleGeometry(40,40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x6a6258}));gr.receiveShadow=true;S.add(gr);let d;
+window.show=(breed,act,at,cam,look,o={})=>{d?.dispose();d=new DragonRig(breed);S.add(d.root);const aim=o.aim&&new THREE.Vector3(...o.aim);const u={aim,fly:o.fly||0};for(let i=0;i<60;i++)d.update(.033,u);if(act)d.play(act);for(let t=0;t<at;t+=.02)d.update(.02,u);if(o.fly)d.root.position.y=5;c.position.set(...cam);c.lookAt(...look);R.render(S,c);return R.info.render.triangles;};window.ready=1;
+</script>

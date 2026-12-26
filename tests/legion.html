@@ -1,0 +1,9 @@
+<!DOCTYPE html><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import {Legion} from '../src/net/legion.js';import {G} from '../src/core/shaderlib.js';
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});R.setSize(innerWidth,innerHeight,false);R.toneMapping=THREE.ACESFilmicToneMapping;R.shadowMap.enabled=true;const S=new THREE.Scene();S.background=new THREE.Color(0x8fa8c8);const c=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,300);c.layers.enable(1);
+const sun=new THREE.DirectionalLight(0xfff0d8,3.6);sun.position.set(6,12,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9});S.add(sun,new THREE.HemisphereLight(0xcfe0ff,0x807060,1.6));G.uSunCol.value.set(1,.85,.6);
+const gr=new THREE.Mesh(new THREE.CircleGeometry(40,40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x6a6258}));gr.receiveShadow=true;S.add(gr);const L=new Legion(S);
+window.show=(cam,look,rows)=>{L.begin();for(const [kind,t,x,z,yaw,ph,mv,at,fall] of rows){const e={kind,set:kind+t,pos:new THREE.Vector3(x,0,z),yaw,ph,mv,at,fall:fall||0,st:{freeze:0},seed:(x*.37)%1};L.put(e);L.bar(x,2.4*(kind==='siege'?1.7:1),z,1.1,.6,t?[1,.2,.1]:[.2,.9,.3]);}L.end();c.position.set(...cam);c.lookAt(...look);R.render(S,c);return R.info.render.triangles;};window.ready=1;
+</script>

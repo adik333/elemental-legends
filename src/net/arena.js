@@ -6,7 +6,7 @@ import { G, NOISE } from '../core/shaderlib.js';
 import { PAL } from '../fx/fx.js';
 import { V, clamp, rand, TAU } from '../core/util.js';
 import { Fighter, AB, ELS, STAT, F } from './fighter.js';
-import { int, BOTS } from './party.js';
+import { int, BOTS } from './words.js';
 
 /** Where friends meet. c centre, R radius of the ring, a the two camps. */
 export const MAPS = [
@@ -35,11 +35,15 @@ export class Arena {
   enter() {
     const g = this.g; g.ui.show('loading'); g.ui.loadingArena(this); g.state = 'loading'; g.input.unlock(); g.input.active = false; const go = () => {
       if (g.party !== this.P) return; g.arena?.dispose(); const P = g.player; g.scripts.stop(); g.cine.abort(); g.mission?.dispose(); g.mission = null; g.trial = null; g.sealed = null; g.usedLevel = true; g.godMode = false; g.prog.free = false; g.prog.granted = null; g.timeScale = 1; g.slow = 0; g.dying = false; g.audio.mute = false; g.stats = { casts: 0, taken: 0, dealt: 0, kills: 0, time: 0, dodges: 0, reactions: 0, xp: 0, lvl: 1 }; g.arena = this; this.mage = ELEMENTS[this.P.el]; g.loadLevel(this.map.map - 1); g.enemyLevel = 1; P.freeFly = false; P.reset(); P.third = P.wantThird ? 1 : 0; g.body.menu = false; g.body.show(0); g.ui.objective(''); g.ui.boss(null);
-      const L = g.level, [cx, cz] = this.map.c, R = this.map.R; this.base = this.map.a.map(([x, z]) => this.spot(x, z, 6)); this.y0 = (this.base[0].y + this.base[1].y) / 2; const top = this.y0 + 80, me = this; L.bounds = p => { const x = p.x - cx, z = p.z - cz, d = Math.hypot(x, z); if (d > R) { p.x = cx + x * R / d; p.z = cz + z * R / d; if (p === P.pos) me.touch(p); } if (p.y > top) p.y = top; };
-      this._ring(L, cx, cz, R); this.sync(); this.units.forEach(u => u && this.place(u)); P.el = null; P.abil.select(this.mage); g.ui.element(this.mage); g.hands.setElement(this.mage); P.onCast = (id, c, ph) => { if (g.arena === this) this.cast(P, id, c, ph); }; g.audio.music(LEVELS[this.map.map - 1].music); g.bossMusic = true; g.zinst = true; g._zones(1); g.zinst = false; G.uPlayer.value.copy(P.pos); for (let i = 0; i < 20; i++) { L.update(.1, P.pos); g.fx.update(.1); }
+      const L = g.level, [cx, cz] = this.map.c, R = this.map.R; this.base = this.camps0(); this.y0 = (this.base[0].y + this.base[1].y) / 2; this.stage(L, cx, cz, R); this.sync(); this.units.forEach(u => u && this.place(u)); P.el = null; P.abil.select(this.mage); g.ui.element(this.mage); g.hands.setElement(this.mage); P.onCast = (id, c, ph) => { if (g.arena === this) this.cast(P, id, c, ph); }; g.audio.music(LEVELS[this.map.map - 1].music); g.bossMusic = true; g.zinst = true; g._zones(1); g.zinst = false; G.uPlayer.value.copy(P.pos); for (let i = 0; i < 20; i++) { L.update(.1, P.pos); g.fx.update(.1); }
       P.dir.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); g.camera.position.copy(P.pos).y += 3; g.camera.rotation.set(-.1, P.yaw, 0, 'YXZ'); g.camera.updateMatrixWorld(); g._warmArts(); for (const u of this.units) if (u?.f) u.f.animate(.016); try { g.render(); } catch (e) { console.warn(e); } this.live = true; this.P.loaded = this.id; g.audio.start(); g.play(); g.ui.arenaOn?.(this);
     }; g.test ? go() : setTimeout(go, 160);
   }
+  camps0() { return this.map.a.map(([x, z]) => this.spot(x, z, 6)); }
+  /** What this battle adds to the land: here a round of light nobody can leave. */
+  stage(L, cx, cz, R) { const top = this.y0 + 80, me = this, P = this.g.player; L.bounds = p => { const x = p.x - cx, z = p.z - cz, d = Math.hypot(x, z); if (d > R) { p.x = cx + x * R / d; p.z = cz + z * R / d; if (p === P.pos) me.touch(p); } if (p.y > top) p.y = top; }; this._ring(L, cx, cz, R); }
+  /** A body for a seat that is not mine. */
+  body(n, b) { return new Fighter(this.g, n.i, ELEMENTS[n.el], n.team, { x: b.x, z: b.z, y: b.y, d: this.cfg.d }); }
   /** Free, dry, open ground near a point. */
   spot(x, z, r = 5) {
     const L = this.g.level, y0 = this.map.y ?? L.ground(x, z, L.h(x, z) + 2.5, 1).h, q = V(), w = V(); let y = L.ground(x, z, y0 + 2.5, 1).h; for (let i = 0; i < 40; i++) { const a = rand(TAU), k = i ? Math.sqrt(Math.random()) * r * (1 + i * .03) : 0, X = x + Math.cos(a) * k, Z = z + Math.sin(a) * k, h = L.ground(X, Z, y0 + 2.5, 1).h; if (Math.abs(h - y0) > 4 || L.water && h < L.water.y - .3 || L.def.lava !== undefined && h < L.def.lava + 1) continue; q.set(X, h, Z); w.copy(q); L.collide(w, .7, 1.8, .4); if (w.distanceTo(q) > .2 || Math.hypot(X - this.map.c[0], Z - this.map.c[1]) > this.map.R - 3) continue; return q.clone(); } return V(x, y, z);
@@ -49,7 +53,7 @@ export class Arena {
     const P = this.P, ro = this.h.ro, my = P.seatOf(P.me), z = this.cfg.z, side = my >= 0 ? my / z | 0 : this.side; if (side !== this.side || my !== this.seat && this.units.length) for (let i = 0; i < 10; i++) this.drop(i); this.side = side; this.seat = my;
     for (let i = 0; i < z * 2; i++) {
       const s = ro[i], id = s?.[0], me = i === my, el = me ? this.P.el : s?.[1] ?? 0, u = this.units[i]; if (!s || id === '') { this.drop(i); continue; } const own = me || !id && P.iHost;
-      if (!u || u.el !== el || u.me !== me) { const keep = u?.obj && !u.obj.dead ? u.obj.pos.clone() : null; this.drop(i); const n = this.units[i] = { i, el, me, key: ELEMENTS[el], team: (i / z | 0) === side ? 0 : 1, res: 0 }; if (me) { n.obj = this.g.player; n.obj.slot = i; } else { const b = keep || this.base[i / z | 0]; n.f = n.obj = new Fighter(this.g, i, ELEMENTS[el], n.team, { x: b.x, z: b.z, y: b.y, d: this.cfg.d }); if (!keep && this.live) this.place(n); } }
+      if (!u || u.el !== el || u.me !== me) { const keep = u?.obj && !u.obj.dead ? u.obj.pos.clone() : null; this.drop(i); const n = this.units[i] = { i, el, me, key: ELEMENTS[el], team: (i / z | 0) === side ? 0 : 1, res: 0 }; if (me) { n.obj = this.g.player; n.obj.slot = i; } else { const b = keep || this.base[i / z | 0]; n.f = n.obj = this.body(n, b); if (!keep && this.live) this.place(n); } }
       const n = this.units[i], src = id ? P.who.get(id) : P.who.get(P.hostId); n.id = id; n.human = !!id; n.name = id ? P.find(id)?.n || n.name || 'Guest' : BOTS[i]; n.own = own; if (n.f) { n.f.name = n.name; n.f.setNet(!own, src); if (own && n.f.dead && !n.res) n.res = 3; }
     }
   }
@@ -108,7 +112,7 @@ export class Arena {
     if (k === 'f') u.obj.fling(V(int(b, -600, 600) / 10, int(c, -600, 600) / 10, int(d, -600, 600) / 10), () => { }); else if (k === 'i') { const v = V(int(b, -400, 400) / 10, int(c, -200, 200) / 10, int(d, -400, 400) / 10); if (!u.obj.flying) { u.obj.vel.add(v); if (u.me) { if (v.y > 1) u.obj.grounded = false; } else { u.obj.lunge = .12; u.obj.thrown = .5; if (v.y > 1) { u.obj.air = true; u.obj.airT = 0; } } } } else if (k === 'l') u.obj.levitate(int(b, 0, 200) / 100); else if (k === 'm') u.obj.slam();
   }
   _side(r) { const i = this.units.findIndex(u => u?.id === r.id); return i >= 0 ? this.units[i].team : r.id === this.P.hostId ? -1 : -2; }
-  state(r, d, T, now) { if (!this.live) return; const one = s => { if (!Array.isArray(s)) return; const u = this.units[int(s[0], 0, 9)]; if (!u?.f?.net || !this.owns(r, u.i)) return; const n = (i, k, lo = -1e6, hi = 1e6) => int(s[i], lo, hi) / k, L = this.map; u.f.src = r; u.f.hear({ T, p: V(n(1, 100), n(2, 100), n(3, 100)), v: V(n(4, 10, -2000, 2000), n(5, 10, -2000, 2000), n(6, 10, -2000, 2000)), yaw: n(7, 1000, -9999, 9999), pitch: n(8, 1000, -1560, 1560), hp: int(s[9], 0, 520), f: int(s[10], 0, 65535), g: s.length > 14 ? { v: int(s[11], 0, 9), w: V(n(12, 10), n(13, 10), n(14, 10)), k: KN[int(s[15], 0, 2)] } : null }); }; one(d.s); if (Array.isArray(d.b) && r.id === this.P.hostId) d.b.slice(0, 10).forEach(one); }
+  state(r, d, T, now) { if (!this.live) return; const one = s => { if (!Array.isArray(s)) return; const u = this.units[int(s[0], 0, 9)]; if (!u?.f?.net || !this.owns(r, u.i)) return; const n = (i, k, lo = -1e6, hi = 1e6) => int(s[i], lo, hi) / k, L = this.map; u.f.src = r; u.f.hear({ T, p: V(n(1, 100), n(2, 100), n(3, 100)), v: V(n(4, 10, -2000, 2000), n(5, 10, -2000, 2000), n(6, 10, -2000, 2000)), yaw: n(7, 1000, -9999, 9999), pitch: n(8, 1000, -1560, 1560), hp: int(s[9], 0, 9999), f: int(s[10], 0, 65535), g: s.length > 14 ? { v: int(s[11], 0, 9), w: V(n(12, 10), n(13, 10), n(14, 10)), k: KN[int(s[15], 0, 2)] } : null }); }; one(d.s); if (Array.isArray(d.b) && r.id === this.P.hostId) d.b.slice(0, 10).forEach(one); }
   /** What I tell the others about everyone I move. */
   pack() {
     if (!this.live) return null; for (const u of this.units) if (u?.f?.net) { const f = u.f; if (f.imp.lengthSq() > .06) { this.say('i', u.i, r1(f.imp.x), r1(f.imp.y), r1(f.imp.z)); f.imp.set(0, 0, 0); } if (f.mend >= 1) { this.say('e', u.i, Math.round(f.mend)); f.mend = 0; } }

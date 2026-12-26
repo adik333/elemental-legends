@@ -15,7 +15,7 @@ import { V, lerp, damp, clamp, ease, rand, TAU, rng } from '../core/util.js';
 
 const SRC = {};
 export async function loadRigs() { const L = new GLTFLoader(); const [w, b] = await Promise.all(['warrior', 'beast'].map(n => model(L, n))); SRC.warrior = w; SRC.beast = b; }
-class Rig {
+export class Rig {
   constructor() { this.root = new THREE.Group(); this.mats = []; this.own = []; }
   set hit(v) { for (const m of this.mats) if (m.userData.u) m.userData.u.uHit.value = v; }
   set frost(v) { for (const m of this.mats) if (m.userData.u) m.userData.u.uFrost.value = v; }

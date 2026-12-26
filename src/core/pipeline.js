@@ -88,7 +88,7 @@ vec3 aces(vec3 v){v=A1*v;return clamp(A2*((v*(v+.0245786)-.000090537)/(v*(.98372
 vec3 film(vec3 x){x*=1.42;float p=max(x.r,max(x.g,x.b));vec3 h=x/max(p,1e-4);float sat=1.-min(h.r,min(h.g,h.b)),c=aces(vec3(p)).x;vec3 r=aces(x);r=mix(r,h*c,.22);
  // glowing gas: deep orange to golden, never pink or paper-white
  float e=1.02-.66*smoothstep(1.5,24.,p);vec3 f=pow(max(h,1e-4),vec3(1.,e,e*1.35))*c;return mix(r,f,smoothstep(.42,.74,sat)*step(h.b,h.r)*smoothstep(2.4,5.,p));}
-void main(){vec2 c=vUv-.5;vec3 di=texture2D(tDist,vUv).xyz;vec2 uv=vUv+(di.xy)*.045;
+void main(){vec2 c=vUv-.5;vec3 di=texture2D(tDist,vUv).xyz;di.xy/=max(1.,length(di.xy));vec2 uv=vUv+(di.xy)*.045;
  if(uUnder>0.)uv+=vec2(sin(vUv.y*18.+uTime*2.),cos(vUv.x*16.+uTime*1.7))*.004*uUnder;
  float r2=dot(c,c);vec2 ab=c*r2*(uAberr*.05+.0015)+di.xy*.004;
  vec3 col=vec3(texture2D(tColor,uv+ab).r,texture2D(tColor,uv).g,texture2D(tColor,uv-ab).b);

@@ -1,5 +1,5 @@
 // Keyboard, mouse (pointer lock with graceful fallback) and gamepad input.
-export const DEFAULT_KEYS = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'ShiftLeft', dash: 'KeyC', fly: 'KeyF', heal: 'KeyH', interact: 'KeyG', view: 'KeyV', el1: 'Digit1', el2: 'Digit2', el3: 'Digit3', el4: 'Digit4', el5: 'Digit5', s1: 'KeyQ', s2: 'KeyE', s3: 'KeyR', s4: 'KeyX', s5: 'KeyZ', ult: 'KeyT', sky: 'KeyN', photo: 'KeyP', skills: 'Tab', skip: 'Enter' };
+export const DEFAULT_KEYS = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'ShiftLeft', dash: 'KeyC', fly: 'KeyF', heal: 'KeyH', interact: 'KeyG', view: 'KeyV', el1: 'Digit1', el2: 'Digit2', el3: 'Digit3', el4: 'Digit4', el5: 'Digit5', s1: 'KeyQ', s2: 'KeyE', s3: 'KeyR', s4: 'KeyX', s5: 'KeyZ', ult: 'KeyT', sky: 'KeyN', photo: 'KeyP', shop: 'KeyB', skills: 'Tab', skip: 'Enter' };
 export class Input {
   constructor(canvas) {
     this.canvas = canvas; this.keys = { ...DEFAULT_KEYS }; this.down = {}; this.pressed = {}; this.mx = this.my = 0; this.locked = false; this.active = false; this.wheel = 0; this.free = false; this.fails = 0; this.everLocked = false; this.pad = { x: 0, y: 0, lx: 0, ly: 0 };

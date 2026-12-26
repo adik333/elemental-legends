@@ -43,14 +43,14 @@ export class Terrain {
   _mesh() {
     const HALF = this.half;
     const L = this.def.layers.map(k => TEX[k]), glow = this.def.lavaGlow;
-    const u = this.u = { tScar: { value: this.scar }, uTime: G.uTime, uLava: { value: new THREE.Color(glow ?? 0) }, uWet: { value: this.def.wet || 0 }, uSnow: { value: this.def.snow || 0 }, uGB: { value: nat(this.def.grass?.base ?? 0) }, uGT: { value: nat(this.def.grass?.tip ?? 0) }, uGOn: { value: this.def.grass ? 1 : 0 }, uCap: { value: this.def.cap ?? 78 }, uS3: { value: this.def.scale3 || .17 }, uRk: { value: new THREE.Color(this.def.rockCol ?? 0xffffff) } };
+    const u = this.u = { tScar: { value: this.scar }, uTime: G.uTime, uLava: { value: new THREE.Color(glow ?? 0) }, uWet: { value: this.def.wet || 0 }, uSnow: { value: this.def.snow || 0 }, uGB: { value: nat(this.def.grass?.base ?? 0) }, uGT: { value: nat(this.def.grass?.tip ?? 0) }, uGOn: { value: this.def.grass ? 1 : 0 }, uCap: { value: this.def.cap ?? 78 }, uS3: { value: this.def.scale3 || .17 }, uRk: { value: new THREE.Color(this.def.rockCol ?? 0xffffff) }, uRift: { value: this.def.rift ? 1 : 0 } };
     L.forEach((t, i) => { u['a' + i] = { value: t.a }; u['n' + i] = { value: t.n }; });
     const m = this.mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat;varying vec4 vS;varying vec3 vW,vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=splat;vW=position;vNw=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec4 vS;varying vec3 vW,vNw;uniform sampler2D a0,a1,a2,a3,n0,n1,n2,n3,tScar;uniform float uTime,uWet,uSnow;uniform vec3 uLava,uGB,uGT;uniform float uGOn,uCap,uS3;uniform vec3 uRk;vec4 tn;vec3 tdw;float tH;vec4 scar;
+        varying vec4 vS;varying vec3 vW,vNw;uniform sampler2D a0,a1,a2,a3,n0,n1,n2,n3,tScar;uniform float uTime,uWet,uSnow;uniform vec3 uLava,uGB,uGT;uniform float uGOn,uCap,uS3,uRift;uniform vec3 uRk;vec4 tn;vec3 tdw;float tH;vec4 scar;float vNight=0.;
         ${NOISE}
         void lay(sampler2D a,sampler2D n,vec2 uv,out vec4 c,out vec4 m){float k=vn(vW.xz*.045);c=mix(texture2D(a,uv),texture2D(a,uv.yx*.37+.3),smoothstep(.35,.65,k)*.75);m=mix(texture2D(n,uv),vec4(texture2D(n,uv.yx*.37+.3).yxzw),smoothstep(.35,.65,k)*.75);}`)
         .replace('#include <map_fragment>', `
@@ -69,10 +69,12 @@ export class Terrain {
         float bn=vn(vW.xz*3.)*.3+vn(vW.xz*9.)*.2;float burn=smoothstep(.2,.65,scar.r+bn*step(.02,scar.r)-.15);al=mix(al,vec3(.012,.010,.009)*(.6+tH),burn*.93);
         float ck=scar.b;if(ck>.02){vec2 cq=vW.xz*1.1;vec2 ci=floor(cq);float d1=9.,d2=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 r=g+h22(ci+g)-fract(cq);float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}float cl=smoothstep(.16*ck,.0,sqrt(d2)-sqrt(d1))*smoothstep(.05,.5,ck);al*=1.-cl*.9;tdw*=1.+cl;}
         float ice=smoothstep(.25,.7,scar.g+bn*.4*step(.02,scar.g));al=mix(al,vec3(.55,.75,.9),ice*.75);
+        if(uRift>0.){float rs=smoothstep(-10.,10.,(vW.x-vW.z)*.70711+(vn(vW.xz*.045)-.5)*26.),lm=dot(al,vec3(.3,.6,.1));vec3 dk=mix(vec3(lm)*vec3(.60,.52,.86),al*vec3(.50,.44,.72),.35+.35*w.w);al=mix(al,dk*mix(1.05,.72,w.z)+w.x*vec3(.018,.004,.05),rs);vNight=rs;}
         diffuseColor.rgb*=al;`)
         .replace('#include <roughnessmap_fragment>', `float pud=uWet*smoothstep(.55,.40,tH)*smoothstep(.75,.98,normalize(vNw).y);float roughnessFactor=mix(tn.b,.25,uWet*.45);roughnessFactor=mix(roughnessFactor,.05,pud);diffuseColor.rgb*=1.-uWet*.35;tdw*=1.-pud*.8;roughnessFactor=mix(roughnessFactor,.12,ice);`)
         .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(tdw,0.)).xyz*.7);')
-        .replace('#include <emissivemap_fragment>', `{float lv=smoothstep(.40,.06,c3.a)*w.w;float f=.55+.45*vn(vW.xz*.5+uTime*.25);totalEmissiveRadiance+=uLava*lv*f*(.4+1.4*vn(vW.xz*.12-uTime*.05));}`);
+        .replace('#include <emissivemap_fragment>', `{float lv=smoothstep(.40,.06,c3.a)*w.w;float f=.55+.45*vn(vW.xz*.5+uTime*.25);totalEmissiveRadiance+=uLava*lv*f*(.4+1.4*vn(vW.xz*.12-uTime*.05));
+        if(vNight>.01){float a=vn(vW.xz*.21+3.),b=vn(vW.xz*.43+17.),v=smoothstep(.022,.0,abs(a-.5+(b-.5)*.5))*smoothstep(.52,.72,vn(vW.xz*.05+40.))*(.55+.45*sin(uTime*1.3+vW.x*.2+vW.z*.13));totalEmissiveRadiance+=vec3(.62,.16,1.7)*v*vNight*(1.-scar.r)*(.35+.9*(1.-tH))*1.5;}}`);
     };
     m.customProgramCacheKey = () => 'ground' + this.size;
     const inner = new THREE.Mesh(this._grid(N, HALF, (x, z, i, j) => this.h[j * (N + 1) + i], (x, z, h) => this._splat(x, z, h)), m);
@@ -97,7 +99,7 @@ export class Terrain {
     const data = new Float32Array((N + 1) ** 2 * 4), pos = this.inner.geometry.attributes.splat, nor = this.inner.geometry.attributes.normal;
     for (let k = 0; k < (N + 1) ** 2; k++) { const x = (k % (N + 1)) * CELL - HALF, z = (k / (N + 1) | 0) * CELL - HALF, water = this.def.water !== undefined && this.h[k] < this.def.water + .35 ? 0 : 1; data.set([this.h[k], clamp((pos.getX(k) - .35) * 2) * water * (cfg.mask ? cfg.mask(x, z) : 1), nor.getX(k), nor.getZ(k)], k * 4); }
     const tex = new THREE.DataTexture(data, N + 1, N + 1, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
-    const c = x => nat(x); this.gu = { tHm: { value: tex }, tScar: { value: this.scar }, uTime: G.uTime, uCam: { value: new THREE.Vector3() }, uFw: { value: new THREE.Vector2() }, uWind: G.uWind, uCA: { value: c(cfg.base) }, uCB: { value: c(cfg.tip) }, uCD: { value: c(cfg.dry) }, uGH: { value: cfg.h || .7 }, uSunDir: G.uSunDir, uSunCol: G.uSunCol };
+    const c = x => nat(x); this.gu = { tHm: { value: tex }, tScar: { value: this.scar }, uTime: G.uTime, uCam: { value: new THREE.Vector3() }, uFw: { value: new THREE.Vector2() }, uWind: G.uWind, uCA: { value: c(cfg.base) }, uCB: { value: c(cfg.tip) }, uCD: { value: c(cfg.dry) }, uGH: { value: cfg.h || .7 }, uSunDir: G.uSunDir, uSunCol: G.uSunCol, uRift: { value: this.def.rift ? 1 : 0 } };
     const R1 = 26 + 12 * q.grass, a2c = q.msaa > 0, add = o => { const m = plantRing(this, N, { a2c, ...o }); if (m) { this.group.add(m); this.grass = m; } };
     const R0 = 13 + 4 * q.grass; this.group.add(this.grass = bladeRing(this, N, { count: Math.round(8200 * q.grass), R: R0, blades: 13 }));
     add({ count: Math.round(15000 * q.grass), R: R1, inner: R0, quads: 2, wide: 1.8 }); if (q.grass >= .5) add({ count: Math.round(13000 * q.grass), R: 60 + 40 * q.grass, inner: R1, quads: 2, size: 1.2, wide: 3, jit: 2.2 });

@@ -9,6 +9,7 @@ export const G = {
   uCloudCov: { value: .5 }, uStars: { value: 0 }, uFlash: { value: 0 }, uMoon: { value: 0 }, uComet: { value: 0 },
   uFogD: { value: .004 }, uFogY: { value: 0 }, uFogK: { value: .06 }, uFogTint: C(1, 1, 1),
   tCloudA: { value: null }, tCloudB: { value: null }, uCloudMix: { value: 0 }, uCloudOn: { value: 0 }, uRainbow: { value: 0 },
+  uZenB: C(.05, .02, .16), uHorB: C(.32, .16, .5), uSplit: { value: new THREE.Vector4(0, 0, 0, 0) },
   uWind: { value: new THREE.Vector3(1, 0, .4) }, uPlayer: { value: new THREE.Vector3() },
 };
 
@@ -27,12 +28,14 @@ float fbm3(vec3 p){float a=.5,v=0.;for(int i=0;i<4;i++){v+=a*vn3(p);p=p*2.03+vec
 
 export const ATMOS_PARS = /* glsl */`
 uniform vec3 uSunDir,uSunCol,uZenith,uHorizon,uCloudLit,uCloudDark,uFogTint;
-uniform float uRainbow,uCloudCov,uStars,uFlash,uFogD,uFogY,uFogK;
+uniform float uRainbow,uCloudCov,uStars,uFlash,uFogD,uFogY,uFogK;uniform vec3 uZenB,uHorB;uniform vec4 uSplit;
+// Where two realms share one sky: xy is the way to the dark half, z how strong the divide is, w how deep the watcher stands in it.
+float skySide(vec3 d){return uSplit.z*smoothstep(-.46,.46,dot(d.xz,uSplit.xy)+uSplit.w);}
 vec3 skyBase(vec3 d){
  float h=max(d.y,0.);
- vec3 c=mix(uHorizon,uZenith,1.-exp(-h*3.4));
+ float sk=skySide(d);vec3 c=mix(mix(uHorizon,uHorB,sk),mix(uZenith,uZenB,sk),1.-exp(-h*3.4));
  float s=max(dot(d,uSunDir),0.);
- c+=uSunCol*(pow(s,6.)*.10+pow(s,40.)*.22)*(1.-h*.5);
+ c+=uSunCol*(pow(s,6.)*.10+pow(s,40.)*.22)*(1.-h*.5)*(1.-sk*.9);
  return c+vec3(.5,.6,1.)*uFlash;
 }
 vec3 applyFog(vec3 col,vec3 cam,vec3 dir,float dist){
@@ -48,18 +51,22 @@ vec3 applyFog(vec3 col,vec3 cam,vec3 dir,float dist){
 export const SKY_FULL = /* glsl */`
 uniform sampler2D tCloudA,tCloudB;uniform float uCloudMix,uCloudOn;
 vec3 skyFull(vec3 d,float detail){
- vec3 c=skyBase(d);
+ vec3 c=skyBase(d);float sk=skySide(d),str=max(uStars,sk*.9);vec3 cL=mix(uCloudLit,vec3(.50,.30,.86),sk),cD=mix(uCloudDark,vec3(.15,.07,.34),sk),sC=uSunCol*(1.-sk*.9);
  float s=max(dot(d,uSunDir),0.);
+ if(uSplit.z>0.&&d.y>.01){ // the tear between the two heavens, and curtains of light on the dark side
+  float sd=dot(d.xz,uSplit.xy)+uSplit.w,al=dot(d.xz,vec2(uSplit.y,-uSplit.x)),n0=fbm(vec2(al*3.,d.y*2.)+uTime*.02),e=sd+(n0-.5)*.34;
+  c+=(vec3(1.,.72,.40)*exp(-e*e*260.)*1.5+vec3(.62,.34,1.)*exp(-pow(e-.05,2.)*46.)*.5)*uSplit.z*smoothstep(.0,.2,d.y)*(.55+.75*n0);
+  if(sk>.02){vec2 q=d.xz/(d.y+.35);float w=vn(q*1.3+vec2(uTime*.02,0.))+.5*vn(q*3.1-uTime*.03);float b=pow(max(0.,1.-abs(w-.78)*5.),2.)*smoothstep(.04,.3,d.y)*smoothstep(1.,.5,d.y);c+=mix(vec3(.10,.75,.62),vec3(.62,.16,.95),smoothstep(.15,.6,d.y))*b*sk*.42;}}
  if(d.y>.0){
-  if(uStars>0.){vec3 q=d*180.;vec3 i=floor(q);float r=h31(i);vec3 o=fract(q)-.5;
-   float st=smoothstep(.12,.0,length(o))*step(.985,r);c+=uStars*st*(.6+.6*sin(uTime*3.*r+r*90.))*vec3(.8,.9,1.2)*2.*smoothstep(0.,.2,d.y);
-   float mw=fbm(d.xz/(d.y+.4)*2.+3.);c+=uStars*vec3(.10,.09,.2)*mw*mw*smoothstep(0.,.5,d.y);}
+  if(str>0.){vec3 q=d*180.;vec3 i=floor(q);float r=h31(i);vec3 o=fract(q)-.5;
+   float st=smoothstep(.12,.0,length(o))*step(.985,r);c+=str*st*(.6+.6*sin(uTime*3.*r+r*90.))*vec3(.8,.9,1.2)*2.*smoothstep(0.,.2,d.y);
+   float mw=fbm(d.xz/(d.y+.4)*2.+3.);c+=str*vec3(.10,.09,.2)*mw*mw*smoothstep(0.,.5,d.y);}
   if(uCloudOn>.5){
    // ray-marched clouds kept in a slowly refreshed hemisphere map: r sunlit, g sky-lit, b edge glow, a cover
    vec2 q=d.xz/(1.+d.y)*.49+.5;vec4 k=mix(texture2D(tCloudA,q),texture2D(tCloudB,q),uCloudMix);
    float f=smoothstep(.0,.16,d.y);
-   vec3 cl=uCloudLit*k.r*1.25+mix(uCloudDark,uZenith,.25)*k.g*1.05+uSunCol*k.b*(pow(s,5.)*1.6+pow(s,40.)*3.)+vec3(.6,.7,1.)*uFlash*k.a*.9;
-   cl=mix(uHorizon*k.a,cl,smoothstep(.0,.3,d.y)*.75+.25);
+   vec3 cl=cL*k.r*1.25+mix(cD,mix(uZenith,uZenB,sk),.25)*k.g*1.05+sC*k.b*(pow(s,5.)*1.6+pow(s,40.)*3.)+vec3(.6,.7,1.)*uFlash*k.a*.9;
+   cl=mix(mix(uHorizon,uHorB,sk)*k.a,cl,smoothstep(.0,.3,d.y)*.75+.25);
    c=c*(1.-k.a*f)+cl*f;c+=uSunCol*(smoothstep(.99925,.9997,s)*16.+pow(s,900.)*1.5)*(1.-k.a);if(uRainbow>0.){vec3 ax=normalize(vec3(-uSunDir.x,-.22,-uSunDir.z));float an=acos(clamp(dot(d,ax),-1.,1.));float q=(an-.70)/.075;if(q>0.&&q<1.)c+=clamp(vec3(1.5-abs(q*4.-3.4),1.4-abs(q*4.-2.1),1.5-abs(q*4.-.8)),0.,1.)*sin(q*3.1416)*.34*uRainbow*smoothstep(-.02,.12,d.y);}return c;
   }
   vec2 uv=d.xz/(d.y+.12)*1.1+uTime*.006*vec2(1.,.4);
@@ -69,14 +76,14 @@ vec3 skyFull(vec3 d,float detail){
   float dens=smoothstep(1.-uCloudCov,1.3-uCloudCov*.4,n+.12);
   float nl=fbm(uv+uSunDir.xz*.18);
   float lit=clamp(.55+(n-nl)*3.,0.,1.);
-  vec3 cc=mix(uCloudDark,uCloudLit,lit*(1.-dens*.55))+uSunCol*pow(s,10.)*.5*(1.-dens)+vec3(.6,.7,1.)*uFlash*n*2.;
+  vec3 cc=mix(cD,cL,lit*(1.-dens*.55))+sC*pow(s,10.)*.5*(1.-dens)+vec3(.6,.7,1.)*uFlash*n*2.;
   c=mix(c,cc,cov*smoothstep(.0,.22,d.y)*.95);
   c+=uSunCol*smoothstep(.9993,.9997,s)*14.*(1.-cov);
  }
  return c;
 }`;
 
-export const atmosUniforms = () => { const o = {}; for (const k of ['uTime', 'uSunDir', 'uSunCol', 'uZenith', 'uHorizon', 'uCloudLit', 'uCloudDark', 'uCloudCov', 'uStars', 'uFlash', 'uFogD', 'uFogY', 'uFogK', 'uFogTint', 'tCloudA', 'tCloudB', 'uCloudMix', 'uCloudOn', 'uRainbow']) o[k] = G[k]; return o; };
+export const atmosUniforms = () => { const o = {}; for (const k of ['uTime', 'uSunDir', 'uSunCol', 'uZenith', 'uHorizon', 'uCloudLit', 'uCloudDark', 'uCloudCov', 'uStars', 'uFlash', 'uFogD', 'uFogY', 'uFogK', 'uFogTint', 'tCloudA', 'tCloudB', 'uCloudMix', 'uCloudOn', 'uRainbow', 'uZenB', 'uHorB', 'uSplit']) o[k] = G[k]; return o; };
 
 /** Marches a cloud slab for one texel of the hemisphere map. */
 export const CLOUD_FS = /* glsl */`varying vec2 vUv;uniform float uTime,uCloudCov;uniform vec3 uSunDir;${NOISE}

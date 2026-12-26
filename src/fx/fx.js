@@ -46,7 +46,7 @@ export class FX {
   update(dt) {
     const now = G.uTime.value;
     this.flashes = this.flashes.filter(f => { f.t += dt; const k = 1 - f.t / f.dur; if (k <= 0) return false; this.light(f.p, f.col, f.I * k * k, f.R); return true; });
-    this.req.sort((a, b) => b.s - a.s); this.lights.forEach((l, i) => { const r = this.req[i]; if (r) { l.position.set(r.x, r.y, r.z); l.color.copy(r.col); l.intensity = r.I * 5.5; l.distance = r.R * 1.6; } else l.intensity = 0; }); this.req.length = 0;
+    this.req.sort((a, b) => b.s - a.s); this.lights.forEach((l, i) => { const r = this.req[i]; if (r) { l.position.set(r.x, r.y, r.z); if (r.col.isColor) l.color.copy(r.col); else l.color.set(r.col); l.intensity = r.I * 5.5; l.distance = r.R * 1.6; } else l.intensity = 0; }); this.req.length = 0;
     for (const r of this.rings) if (r.t < 1) { r.t += dt / r.dur; if (r.t >= 1) { r.m.visible = false; continue; } const k = 1 - (1 - r.t) ** 2.4; r.m.scale.setScalar(Math.max(.01, r.r * k)); r.m.material.uniforms.uT.value = r.t; }
     for (const t of this.tele) if (t.t < 1) { t.t += dt / t.dur; if (t.t >= 1) t.m.visible = false; else t.m.material.uniforms.uT.value = t.t; }
     this.bolts.update(dt); this.vol.update(dt);

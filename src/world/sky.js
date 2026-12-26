@@ -36,7 +36,7 @@ export class Sky {
     this.preset = a; set('uZenith', a.zenith); set('uHorizon', a.horizon); set('uCloudLit', a.cloudLit); set('uCloudDark', a.cloudDark); set('uFogTint', a.fogTint ?? 0xffffff);
     G.uCloudCov.value = a.cov ?? .5; G.uStars.value = a.stars ?? 0; G.uRainbow.value = a.rainbow ?? 0; a.fog = a.fog0 ??= (a.fog ?? .003) * .40; G.uFogD.value = a.fog; G.uFogY.value = a.fogY ?? 0; G.uFogK.value = a.fogK ?? .06;
     G.uSunCol.value.set(a.sunCol).multiplyScalar(a.sunGlow ?? 1); this.sun.color.set(a.sunCol); a.sunI = a.sun0 ??= (a.sunI ?? 3) * 1.22; this.sun.intensity = a.sunI; this.hemi.color.set(a.amb ?? a.horizon); this.hemi.groundColor.set(a.ground ?? 0x3a3226); a.ambI = a.amb0 ??= (a.ambI ?? .7) * .62; this.hemi.intensity = a.ambI;
-    this.envDome.material.uniforms.uGnd.value.set(a.ground ?? 0x3a3226).multiplyScalar(.5); this.storm = a.storm ?? 0; this.setSun(a.az, a.el);
+    { const s = a.split; G.uSplit.value.set(s ? s.dir[0] : 0, s ? s.dir[1] : 0, s ? 1 : 0, 0); if (s) { set('uZenB', s.zenith); set('uHorB', s.horizon); } } this.envDome.material.uniforms.uGnd.value.set(a.ground ?? 0x3a3226).multiplyScalar(.5); this.storm = a.storm ?? 0; this.setSun(a.az, a.el);
     if (bake) this.fillClouds(); if (bake) this.bake(a.envI ?? .55);
   }
   bake(I = .55) { this.env?.dispose(); this.env = this.pm.fromScene(this.envScene, 0, .1, 100); this.scene.environment = this.env.texture; this.scene.environmentIntensity = I; this.envI = I; }
