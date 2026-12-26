@@ -28,7 +28,7 @@ export class Boss extends Enemy {
   cleanup() { } onRecover() { }
   brain(dt) { if (this.state !== 'fight') return; if (this.broken > 0) { this.broken -= dt; if (this.broken <= 0) this.onRecover(); return; } const th = this.D.phases || []; if (this.phase <= th.length && this.hp / this.maxHp <= th[this.phase - 1]) { this.phase++; this.script.stop(); this.cleanup(); this.fighting = true; const me = this; this.script.run((function* () { me.immune = true; yield* me.toPhase(me.phase); me.immune = false; me.fighting = false; })()); return; } if (!this.fighting) { this.fighting = true; this.script.run(this.fight()); } }
   /** Weighted pick that avoids repeating the previous attack. */
-  choose(list) { const L = list.filter(a => a[0] !== this.last && a[2] > 0); let s = L.reduce((n, a) => n + a[2], 0) * Math.random(); for (const a of L) if ((s -= a[2]) <= 0) { this.last = a[0]; return a[1]; } return L[0][1]; }
+  choose(list) { let L = list.filter(a => a[0] !== this.last && a[2] > 0); if (!L.length) L = list.filter(a => a[2] > 0); if (!L.length) L = list; let s = L.reduce((n, a) => n + a[2], 0) * Math.random(); for (const a of L) if ((s -= a[2]) <= 0) { this.last = a[0]; return a[1]; } return L[0][1]; }
   *track(t, k = 3) { while (t > 0) { yield 0; t -= this.g.dt; this.face(this.g.player.pos, this.g.dt, k); } }
   *walk(t, stop, sp) { while (t > 0 && this.dist() > stop) { yield 0; const dt = this.g.dt; t -= dt; this.face(this.g.player.pos, dt, 2.6); this.go(this.g.player.pos, sp ?? this.D.speed, dt); } this.steer.set(0, 0, 0); }
   hurt(p, R, dmg, el, o) { return this.g.hurtPlayerAt(p, R, dmg * this.dmgK, el, o); }

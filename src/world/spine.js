@@ -1,0 +1,70 @@
+// Wyrmspine: the high valley where dragons are born and where the oldest of them lies. You walk in through its jaws.
+import * as THREE from 'three';
+import { fbm, ridged, noise2, smooth, lerp, segDist, polyDist, TAU, V } from '../core/util.js';
+import * as K from './kit.js';
+import { waterfallMesh } from './water.js';
+import { rockGeo, limbGeo, xf } from './geo.js';
+import { headGeo } from '../enemies/dragon.js';
+
+const D = Math.hypot;
+export const PS = [[0, 158, 6], [0, 128, 8], [-4, 96, 11], [5, 62, 15], [0, 30, 19], [0, 0, 22], [0, -30, 24], [0, -64, 24]];
+const PA = [[0, -14, 23], [-38, -6, 26], [-78, 2, 31]], PB = [[0, -14, 23], [42, -22, 27], [84, -40, 33]], PC = [[0, -98, 24], [0, -118, 29], [0, -146, 34]];
+const NEST = [[-86, 4, 31], [92, -44, 33], [0, -154, 34]], LAKE = [76, 74];
+const pd = (x, z) => Math.min(polyDist(x, z, PS), polyDist(x, z, PA), polyDist(x, z, PB), polyDist(x, z, PC));
+const along = (h, x, z, pts, w, soft) => { let b = 1e9, y = h; for (let i = 0; i < pts.length - 1; i++) { const [d, t] = segDist(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]); if (d < b) { b = d; y = lerp(pts[i][2], pts[i + 1][2], t * t * (3 - 2 * t)); } } return lerp(y, h, smooth(w, w + soft, b)); };
+const flat = (h, x, z, cx, cz, r, y, soft) => lerp(y, h, smooth(r, r + soft, D(x - cx, z - cz)));
+const at = z => { for (let i = 0; i < PS.length - 1; i++) { const [x0, z0, y0] = PS[i], [x1, z1, y1] = PS[i + 1]; if (z <= z0 && z >= z1) { const t = (z0 - z) / (z0 - z1); return [lerp(x0, x1, t), lerp(y0, y1, t * t * (3 - 2 * t))]; } } return [0, 24]; };
+
+export const spine = {
+  id: 9, name: 'Wyrmspine', style: 'air', path: PS, pathD: pd, arenaFree: (x, z) => D(x, z + 64) > 42 && NEST.every(n => D(x - n[0], z - n[1]) > 15), flowers: [0xffffff, 0xffd84a, 0xff8a6a, 0xb48aff, 0x7ad8ff], cap: 66, rockCol: 0xf2e6e0, place: 'Wyrmspine', seed: 99, radius: 188, water: 2, waves: .05, flow: [-.2, .1], layers: ['grass', 'dirt', 'rock', 'sand'], start: [0, 158, 0], music: 'storm',
+  waterCol: { deep: 0x0a7a9a, shallow: 0x5ce0cc, abs: [.34, .08, .07] }, grass: { base: 0x3a7a28, tip: 0xa2dc48, dry: 0xf0ec90, h: .5, flower: .05, flowerCol: 0xffe6b0, mask: (x, z) => smooth(2.6, 5, pd(x, z)) * smooth(30, 40, D(x, z + 64)) },
+  atmos: { zenith: 0x1460d8, horizon: 0xffe4c4, cloudLit: 0xfffaf0, cloudDark: 0xb0b8e8, cov: .44, sunCol: 0xffe9c0, sunGlow: .9, sunI: 4.5, az: 2.2, el: .56, ambI: 1.2, amb: 0xcadcff, ground: 0xa89878, fog: .0012, fogY: 3, fogK: .06, exp: 1, sat: 1.14, lift: [.008, .006, .018], gain: [1.03, 1.01, 1] },
+  weather: { motes: 9, mist: .4, ash: 3, ashCol: [1, .94, .8, .8] },
+  height(x, z) {
+    let h = 24 + (fbm(x * .014, z * .014, 5, 91) - .5) * 34 + smooth(110, 235, D(x, z + 10)) * 165 * (.35 + .9 * ridged(x * .010, z * .010, 5, 97)); h += smooth(18, 52, pd(x, z)) * 16 * (fbm(x * .04, z * .04, 3, 7) - .2);
+    const ld = D((x - LAKE[0]) * .9, z - LAKE[1]) + (fbm(x * .06, z * .06, 3, 5) - .5) * 9; h = lerp(-4, h, smooth(14, 34, ld)); const cl = smooth(106, 113, x + (fbm(z * .06, 3, 3) - .5) * 6) * smooth(34, 50, z) * smooth(118, 100, z); h = lerp(h, 44 + (fbm(x * .05, z * .05, 3) - .5) * 6, cl);
+    h = along(h, x, z, PS, 7, 14); h = along(h, x, z, PA, 3.6, 10); h = along(h, x, z, PB, 3.6, 10); h = along(h, x, z, PC, 4, 9); h = flat(h, x, z, 0, -64, 39, 24, 14); for (const n of NEST) h = flat(h, x, z, n[0], n[1], 12, n[2], 9); return flat(h, x, z, 0, 158, 9, 6, 9);
+  },
+  splat: (x, z, h, sl) => { const n = fbm(x * .05, z * .05, 3, 3), a = smooth(41, 32, D(x, z + 64)), rock = smooth(.6, 1.0, sl + (n - .5) * .4), sand = smooth(3.4, 2.4, h) * (1 - rock); let dirt = (Math.max(smooth(4.6, 2.2, pd(x, z)), a * .85) + smooth(.60, .72, n) * .5) * (1 - rock) * (1 - sand); dirt = Math.min(1, dirt); return [Math.max(0, 1 - rock - dirt - sand), dirt, rock, sand]; },
+  build(L) {
+    bones(L); L.nests = NEST.map((n, i) => nest(L, n[0], n[1], i)); L.arena = { x: 0, z: -64, r: 38, y: 24 };
+    // pillars of the birthing ring: shelter from any fire
+    L.cover = []; for (const [a, r, s] of [[.5, 21, 1], [1.62, 24, 1.15], [2.75, 20, .95], [3.7, 24, 1.1], [4.78, 21, 1], [5.75, 25, 1.2]]) spire(L, Math.cos(a) * r, -64 + Math.sin(a) * r, 2.5 * s, 11 * s, a, true); for (let i = 0; i < 15; i++) { const a = i / 15 * TAU + .1, r = 45 + L.r() * 5, x = Math.cos(a) * r, z = -64 + Math.sin(a) * r; if (pd(x, z) < 7) continue; spire(L, x, z, L.r.range(3, 5), L.r.range(16, 34), i); }
+    for (const [x, z, r, h] of [[-46, 60, 6, 46], [40, 28, 6, 52], [-66, -54, 7, 60], [58, -86, 7, 58], [-34, -140, 6, 50], [42, -138, 7, 62], [-104, 52, 8, 70], [112, 4, 7, 60], [-60, 108, 6, 44], [44, 116, 6, 50]]) spire(L, x, z, r, h, x + z);
+    // stone arches the dragons fly through
+    L.arches = [[-44, 34, .5, 17, 34], [60, 8, -.7, 18, 38], [-52, -96, 1.0, 17, 36], [54, -122, -1.1, 18, 40], [0, 104, 0, 19, 32]].map(([x, z, ry, w, h], i) => arch(L, x, z, ry, w, h, i));
+    const f = waterfallMesh(15, 42, 6); f.position.set(107, 43.5, 74); f.rotation.y = -Math.PI / 2; L.group.add(f); L.emitters.push({ x: 98, y: 2.5, z: 74, w: 7, d: 13, rate: 20, range: 150, fn: (dt, d, e) => { L.game.fx.mist(e, dt); if (Math.random() < dt * 5) L.water.ripple(96 + Math.random() * 5, 68 + Math.random() * 12, .6); } });
+    const free = (x, z, r = 8) => pd(x, z) > r && D(x, z - 128) > 24 && L.h(x, z) > 3 && D(x, z + 64) > 46 && NEST.every(n => D(x - n[0], z - n[1]) > 16); L.trees('pine', L.scatter(230, (x, z) => free(x, z) && L.h(x, z) < 74 ? .5 + fbm(x * .03, z * .03, 3, 4) * .8 : 0, 230, 5), 0x3aa060); L.trees('broad', L.scatter(56, (x, z) => free(x, z, 7) && L.h(x, z) < 40 ? smooth(46, 9, pd(x, z)) : 0, 160, 7), 0xffb04a, [.8, 1.2]); L.trees('broad', L.scatter(26, (x, z) => free(x, z, 7) && D(x - LAKE[0], z - LAKE[1]) < 48 ? 1 : 0, 160, 7), 0xff8ab0, [.8, 1.1]);
+    L.bushes(L.scatter(170, (x, z) => free(x, z, 4) && L.h(x, z) < 50 ? .8 : 0, 165), 0x68c848, true, [.7, 1.6]); L.rocks(L.scatter(170, (x, z) => pd(x, z) > 5 && D(x, z + 64) > 41 && NEST.every(n => D(x - n[0], z - n[1]) > 11) ? 1 : 0, 185), 'rock', [.5, 3.6]); K.rubble(L, 0, -64, 34, 26, 'ivory');
+    for (const [x, z, c, s] of [[-14, 14, 0xffa84a, 1.2], [16, -4, 0x8ad8ff, 1.3], [-46, -16, 0xc48aff, 1.5], [52, -34, 0x8affc0, 1.5], [-12, -128, 0xffc04a, 1.4], [12, -126, 0xff8a6a, 1.2], [-9, 50, 0x8ad8ff, 1.1]]) K.crystals(L, x, z, s, c, { light: true });
+    K.pool(L, -22, L.h(-22, 34) + .3, 34, 3.6); K.pool(L, 27, L.h(27, -14) + .3, -14, 3); for (const [x, z] of [[-6, 140], [6, 140], [-7, 24], [7, 24], [-9, -26], [9, -26], [-8, -100], [8, -100]]) K.brazier(L, x, z, { s: 1.2 }); K.statue(L, -12, 150, .5, 2, { pose: 'pray' }); K.statue(L, 12, 150, -.5, 2, { pose: 'orb', orb: 0xffc04a });
+    for (const [x, z, k] of [[-10, 146, 'urn'], [10, 144, 'urn'], [-12, 28, 'urn'], [13, 22, 'crate']]) K.breakable(L, x, z, k); K.relic(L, 66, 38, '9a'); K.relic(L, -58, 30, '9b'); K.relic(L, 34, -112, '9c');
+  },
+};
+/** A smooth bone or bough through a few points. */
+const bough = (pts, rad, n = 5, sides = 10, b = .05, seed = 1) => { const c = new THREE.CatmullRomCurve3(pts), m = (pts.length - 1) * n, P = [], R = []; for (let i = 0; i <= m; i++) { const u = i / m, k = u * (rad.length - 1), j = Math.min(rad.length - 2, k | 0); P.push(c.getPoint(u)); R.push(lerp(rad[j], rad[j + 1], k - j)); } return limbGeo(P, R, sides, b, seed); };
+/** Push the skin of a shape in and out so that it reads as weathered stone. */
+const rough = (g, amp, f, s) => { const p = g.attributes.position, seam = () => { const n = g.attributes.normal, M = new Map(); for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`, o = M.get(k); if (!o) { M.set(k, i); continue; } const x = n.getX(i) + n.getX(o), y = n.getY(i) + n.getY(o), z = n.getZ(i) + n.getZ(o), l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); n.setXYZ(o, x / l, y / l, z / l); } return n; }; const n = seam(); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = ((ridged(x * f + y * f * .6, z * f - y * f * .5, 3, s) - .45) * 1.5 + (noise2(y * f * 2.6, s) - .5) * .7) * amp; p.setXYZ(i, x + n.getX(i) * k, y + n.getY(i) * k * .3, z + n.getZ(i) * k); } g.computeVertexNormals(); seam(); return g; };
+/** Weathered needle of rock. In the arena it is shelter. */
+function spire(L, x, z, r, h, seed, cover) {
+  const y = L.h(x, z) - 2, s = Math.abs(seed * 7 | 0) % 17 + 1, P = [], R = [], lx = Math.sin(s * 2.1) * r * .5, lz = Math.cos(s * 1.7) * r * .5, H = h + 2; for (let i = 0; i <= 26; i++) { const u = i / 26; P.push(V(x + lx * u * u, y + H * u, z + lz * u * u)); R.push(r * (1.28 - .86 * u ** 1.15) * (1 + .13 * Math.sin(u * 9 + s)) * (u > .9 ? Math.sqrt(Math.max(.002, (1 - u) / .1)) : 1)); } L.add('cliff', rough(limbGeo(P, R, 24, .16, s), r * .42, 1.15 / r, s)); L.cyl(x, z, r * .98, y, y + H * .93); if (cover) L.cover.push(V(x, y + 2, z)); else for (let i = 0; i < 3; i++) { const a = i * 2.2 + s, q = r * 1.35; L.add('cliff', xf(rockGeo(s + i, 3, 12), x + Math.cos(a) * q, L.h(x + Math.cos(a) * q, z + Math.sin(a) * q) + r * .1, z + Math.sin(a) * q, a, i, 0, r * .55, r * .5, r * .5)); }
+}
+function arch(L, x, z, ry, w, h, i) {
+  const c = Math.cos(ry), s = -Math.sin(ry), P = [], R = [], y0 = Math.min(L.h(x + c * w, z + s * w), L.h(x - c * w, z - s * w)), top = Math.max(L.h(x, z) + h, y0 + h); for (let k = 0; k <= 34; k++) { const a = k / 34 * Math.PI, q = Math.cos(a), e = Math.sin(a) ** .8; P.push(V(x + c * w * q * 1.12, lerp(y0 - 6, top, e) + Math.sin(k * .9) * .5, z + s * w * q * 1.12)); R.push(lerp(6.4, 3.3, Math.sin(a) ** .7) + Math.sin(k * .7 + i) * .5); }
+  L.add('cliff', rough(limbGeo(P, R, 18, .12, i + 5), 1.7, .17, i + 3)); for (const q of [-1, 1]) L.cyl(x + c * w * 1.1 * q, z + s * w * 1.1 * q, 5, y0 - 6, y0 + (top - y0) * .62); L.solid(x, top - 4, z, w * 1.5, 7.5, 6, ry); return { p: V(x, (Math.max(L.h(x, z), y0) + top) / 2 - 1, z), ry, w, h };
+}
+/** The first dragon. Its ribs are taller than houses. */
+function bones(L) {
+  const B = g => L.add('bone', g); let prev = null; for (let i = 0; i < 17; i++) { const z = 100 - i * 5.4, [x, y] = at(z), up = 15.5 + Math.sin(i * .38 + .4) * 2.6, c = V(x, y + up, z), k = 1 - Math.abs(i - 7) * .045; B(xf(rockGeo(i % 6 + 2, 3, 6, .04), c.x, c.y, c.z, 0, i, 0, 1.6 * k, 1.35 * k, 2.1)); B(bough([V(c.x, c.y + .6, c.z), V(c.x, c.y + 2.8 * k, c.z - 1), V(c.x, c.y + 5.2 * k, c.z - 3)], [.85 * k, .5 * k, .06], 4, 8)); for (const s of [-1, 1]) B(bough([V(c.x, c.y, c.z), V(c.x + s * 1.9 * k, c.y + .7, c.z), V(c.x + s * 3 * k, c.y + .4, c.z + .3)], [.6, .4, .1], 3, 7)); if (prev) B(limbGeo([prev, c], [.8, .8], 9)); prev = c;
+    if (i % 2 || i > 15) continue; const w = 12.5 * k + 1.5; for (const s of [-1, 1]) { if ((i === 6 && s > 0) || (i === 12 && s < 0)) { B(bough([V(c.x + s * .8, c.y, z), V(c.x + s * w * .6, c.y - .4, z + .6), V(c.x + s * w * .86, c.y - 3.4, z + 1)], [.8, .66, .3], 6)); continue; } const X = c.x + s * w * .92, g = L.h(X, z + 2.4); B(bough([V(c.x + s * .8, c.y, z), V(c.x + s * w * .62, c.y + .3, z + .5), V(c.x + s * w, c.y - 4.6, z + 1.2), V(c.x + s * w * 1.1, lerp(g, c.y, .36), z + 1.9), V(X, g - 1.6, z + 2.4)], [.86, .82, .74, .6, .34], 7, 11)); L.cyl(X, z + 2.3, .9, g - 2, g + 7); }
+  }
+  // the head: turned to stone long ago, still guarding the way
+  const z0 = 118, [x0, y0] = at(z0), y = y0, k = 5.6, hd = headGeo(); xf(hd, x0, y + 13.6, z0, .10, 0, 0, k, k, k); L.add('bone', hd); L.solid(x0, y + 11.2, z0 + 10, 9, 9, 20); const T = (x, yy, z, h, r) => B(xf(new THREE.ConeGeometry(r, h, 8), x, yy, z));
+  for (const s of [-1, 1]) { B(bough([V(x0 + s * 2.4, y + 13.2, z0 + .6), V(x0 + s * 6.4, y + 11.6, z0 + 1), V(x0 + s * 8, y + 6.6, z0 + 2), V(x0 + s * 8, y + 2, z0 + 6), V(x0 + s * 6.9, y + .7, z0 + 15), V(x0 + s * 4.9, y + .4, z0 + 23)], [.9, 1.5, 1.7, 1.6, 1.25, .6], 6, 12, .06)); L.solid(x0 + s * 7.4, y - 1, z0 + 12, 2.4, 3.2, 22); L.cyl(x0 + s * 7.7, z0 + 2, 1.8, y, y + 13); for (let i = 0; i < 7; i++) { const u = i / 6; T(x0 + s * lerp(7.5, 5.2, u ** 1.4), y + lerp(3.2, 1.7, u), z0 + 7.5 + u * 14.5, 2 + (i % 3 === 1 ? 1.7 : 0), .55); } const g = new THREE.Mesh(new THREE.SphereGeometry(.62, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb040).multiplyScalar(3.2) })); g.position.set(x0 + s * 3.12, y + 14.45, z0 + 5.35); L.group.add(g); (L.eyes ||= []).push(g); }
+}
+/** Woven from whole trees. o.eggs are what everybody here is fighting for. */
+function nest(L, x, z, i) {
+  const y = L.h(x, z), r = L.r, E = []; for (let k = 0; k < 46; k++) { const a = r() * TAU, R = 5.4 + (r() - .5) * 1.5, b = a + r.range(.5, .95), h = r() * 1.7; L.add('bark', limbGeo([V(x + Math.cos(a) * R, y + h - .1, z + Math.sin(a) * R), V(x + Math.cos((a + b) / 2) * (R + .5), y + h + .3, z + Math.sin((a + b) / 2) * (R + .5)), V(x + Math.cos(b) * R, y + h + r() * .4, z + Math.sin(b) * R)], [.1, .19, .07], 5, .2, k)); } for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; L.cyl(x + Math.cos(a) * 5.4, z + Math.sin(a) * 5.4, 1.1, y, y + 1.2); }
+  const C = [[0xffb84a, 0xff6a2a], [0x7ad0ff, 0xd8f4ff], [0x7ae08a, 0xe8ffb0]][i]; for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + i, g = new THREE.SphereGeometry(.78, 26, 20), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const Y = p.getY(j), t = Y > 0 ? 1.55 : 1.05; p.setXYZ(j, p.getX(j) * (Y > 0 ? 1 - Y * .18 : 1), Y * t, p.getZ(j) * (Y > 0 ? 1 - Y * .18 : 1)); } g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: C[0], emissive: C[1], emissiveIntensity: .16, roughness: .34, metalness: .1, iridescence: .7, clearcoat: .6, bumpScale: 1 })); m.position.set(x + Math.cos(a) * 1.35, y + .8, z + Math.sin(a) * 1.35); m.rotation.set(Math.cos(a) * .22, a, Math.sin(a) * .22); m.castShadow = m.receiveShadow = true; L.group.add(m); E.push(m); }
+  L.updaters.push(() => { const t = L.game.G.uTime.value; E.forEach((m, k) => { m.material.emissiveIntensity = .2 + .16 * Math.sin(t * 1.6 + k * 2 + i); }); }); return { x, y, z, eggs: E, C };
+}

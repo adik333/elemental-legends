@@ -39,7 +39,7 @@ const spline = K => t => { const n = K.length - 1, x = clamp(t) * n, i = Math.mi
 // spine from the tip of the tail to the skull: z, y, half width, half height
 const SPINE = [[-15.6, .52, .03, .03], [-14.4, .44, .10, .11], [-13.1, .43, .17, .19], [-11.7, .52, .25, .28], [-10.2, .77, .35, .39], [-8.7, 1.17, .47, .53], [-7.2, 1.77, .63, .72], [-5.7, 2.57, .84, .97], [-4, 3.5, 1.12, 1.26], [-2.4, 4.02, 1.38, 1.46], [-.7, 4.2, 1.32, 1.52], [.9, 4.4, 1.62, 2.0], [2.2, 4.75, 1.62, 2.0], [3.2, 5.35, 1.36, 1.68], [4.1, 6.15, 1.08, 1.30], [4.95, 7.2, .90, 1.04], [5.6, 8.25, .78, .86], [6.2, 9.1, .70, .74], [7, 9.75, .62, .62]];
 
-function dragonGeo(B) {
+export function dragonGeo(B) {
   const S = new Skin(), C = h => new THREE.Color(h), back = C(B.back), sideC = C(B.side), belly = C(B.belly), horn = C(B.horn), claw = C(B.claw), mouth = C(B.mouth), w1 = C(B.wing), w2 = C(B.wing2), eye = C(B.eye), mix = (a, b, t) => a.clone().lerp(b, clamp(t));
   // ---- the long body
   const sp = spline(SPINE), NR = 150, NS = 36, R = []; { let L = 0, U = 0, q = null; for (let i = 0; i <= NR; i++) { const t = i / NR, [z, y, rx, ry] = sp(t); if (q) { const d = Math.hypot(z - q[0], y - q[1]); L += d; U += d / ((rx + ry) * Math.PI / 30); } const e = .004, a = sp(Math.max(0, t - e)), b = sp(Math.min(1, t + e)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); R.push({ z, y, rx: Math.max(.012, rx), ry: Math.max(.012, ry), L, U, tz: (b[0] - a[0]) / l, ty: (b[1] - a[1]) / l }); q = [z, y]; } }
@@ -114,6 +114,9 @@ function hideMat(B) {
 const NECK = ['n0', 'n1', 'n2', 'n3', 'n4'], FTH = FT.map(f => Math.atan2(-(f[2] - WR[2]), f[0] - WR[0]));
 /** Seconds each action lasts; `hit` holds the moments that matter to the rules. */
 export const DRAGON_ACT = { roar: { d: 2.8, hit: [.75] }, breath: { d: 3.9, hit: [1.0, 3.2] }, balls: { d: 2.3, hit: [.6, 1.05, 1.5] }, gust: { d: 2.4, hit: [.8, 1.6] }, tail: { d: 1.7, hit: [.62] }, bite: { d: 1.1, hit: [.48] }, slam: { d: 1.9, hit: [1.0] }, rain: { d: 3.4, hit: [.9] }, die: { d: 7, hit: [] } };
+/** Only the head without its jaw, neck joint at the origin: carved gates and bones are made from it. */
+export function headGeo() { const g = geoCache.dawn ||= dragonGeo(BREED.dawn), n = g.index ? g.toNonIndexed() : g, p = n.attributes.position, N = n.attributes.normal, s = n.attributes.skinIndex, w = n.attributes.skinWeight, P = [], Q = [], H = J.head, top = v => { let b = 0, m = -1; for (let k = 0; k < 4; k++) { const x = w.getComponent(v, k); if (x > m) { m = x; b = s.getComponent(v, k); } } return b; }; for (let i = 0; i < p.count; i += 3) { const t = [top(i), top(i + 1), top(i + 2)]; if (!t.includes(IX.head) || t.includes(IX.jaw)) continue; for (let k = 0; k < 3; k++) { P.push(p.getX(i + k) - H[0], p.getY(i + k) - H[1], p.getZ(i + k) - H[2]); Q.push(N.getX(i + k), N.getY(i + k), N.getZ(i + k)); } } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); return o; }
+
 export class DragonRig extends Rig {
   constructor(breed = 'ember', scale = 1) {
     super(); const B = this.B = BREED[breed]; this.scale = scale; const geo = geoCache[breed] ||= dragonGeo(B), bones = NAMES.map(n => { const b = new THREE.Bone(); b.name = n; return b; }), b = this.b = {}; NAMES.forEach((n, i) => { b[n] = bones[i]; });

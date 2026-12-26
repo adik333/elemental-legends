@@ -63,7 +63,7 @@ export class Progression {
   get maxEn() { return 100 + (this.level - 1) * 5 + this.relics.length * 3; }
   /** Summed bonus for a stat across learned skills. */
   v(stat) { if (this.cache[stat] !== undefined) return this.cache[stat]; let s = 0; for (const k of SKILLS) if (this.ranks[k.id] && k.fx[stat]) s += k.fx[stat] * this.ranks[k.id]; return this.cache[stat] = s; }
-  has(id) { return this.free || this.level >= ABILITIES[id].lvl || this.granted === id; }
+  has(id) { return this.free || id[1] === '_' || this.level >= ABILITIES[id].lvl || this.granted === id; }
   canLearn(s) { const r = this.ranks[s.id] || 0; return this.points > 0 && r < s.max && this.level >= s.lvl && (!s.req.length || s.req.some(q => this.ranks[q])); }
   learn(s) { if (!this.canLearn(s)) return false; this.ranks[s.id] = (this.ranks[s.id] || 0) + 1; this.points--; this.cache = {}; this.save(); return true; }
   respec() { for (const k in this.ranks) this.points += this.ranks[k]; this.ranks = {}; this.cache = {}; this.save(); }
@@ -71,7 +71,7 @@ export class Progression {
   save() { try { localStorage.setItem(KEY, JSON.stringify({ level: this.level, xp: this.xp, points: this.points, ranks: this.ranks, done: this.done, relics: this.relics, best: this.best, lore: this.lore, at: this.at })); } catch { /* private mode */ } }
   load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { Object.assign(this, d); this.cache = {}; this.found = true; return true; } } catch { /* corrupt or unavailable */ } return false; }
   /** Level 20 with every mission, skill and ability. The player's own journey is set aside first. */
-  unlockAll() { try { if (!localStorage.getItem(KEY + '-own')) { this.save(); localStorage.setItem(KEY + '-own', localStorage.getItem(KEY)); } } catch { /* private mode */ } this.level = MAX_LEVEL; this.xp = this.points = 0; this.ranks = Object.fromEntries(SKILLS.map(s => [s.id, s.max])); this.done = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; this.at = null; this.cache = {}; this.save(); }
+  unlockAll() { try { if (!localStorage.getItem(KEY + '-own')) { this.save(); localStorage.setItem(KEY + '-own', localStorage.getItem(KEY)); } } catch { /* private mode */ } this.level = MAX_LEVEL; this.xp = this.points = 0; this.ranks = Object.fromEntries(SKILLS.map(s => [s.id, s.max])); this.done = Array.from({ length: 18 }, (_, i) => i + 1); this.at = null; this.cache = {}; this.save(); }
   hasOwn() { try { return !!localStorage.getItem(KEY + '-own'); } catch { return false; } }
   restoreOwn() { try { const s = localStorage.getItem(KEY + '-own'); if (s) { localStorage.setItem(KEY, s); localStorage.removeItem(KEY + '-own'); this.reset(); this.load(); } } catch { /* private mode */ } }
   dropOwn() { try { localStorage.removeItem(KEY + '-own'); } catch { /* private mode */ } }

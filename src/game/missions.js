@@ -11,9 +11,12 @@ import { ABILITIES } from './progression.js';
 import { fire } from '../world/kit.js';
 import { limbGeo, blockGeo, merge, xf, rockGeo } from '../world/geo.js';
 import { t as tr } from '../core/i18n.js';
-import { MORE, MORE_LORE, TASKS, task } from './missions2.js';
+import { MORE, MORE_LORE, TASKS as OLD, task as mk } from './missions2.js';
+import { WINGS, WING_LORE } from './missions3.js';
+import { HUNTS } from './hunts.js';
 import { LEVELS } from '../world/levels.js';
-export { TASKS, task };
+export const TASKS = [...HUNTS, ...OLD];
+export const task = key => mk(TASKS.find(q => q.key === key));
 const JADE = { mid: [.9, 3.2, .4, 1], cool: [.05, .5, .06, 0], light: 0x9cf06a };
 
 /** Live state for one mission run. Stages are { cp:[x,z,yaw,y?], run*, done() } */
@@ -154,11 +157,11 @@ const M6 = { id: 6, lv: 18, xp: 11000, stages: [
     yield* M.boss('aurelion', 0, -43, [0, 16, 0, 10.4]); g.prog.granted = null; } },
 ] };
 
-export const MISSIONS = [M1, M2, M3, M4, M5, M6, ...MORE];
+export const MISSIONS = [M1, M2, M3, M4, M5, M6, ...MORE, ...WINGS];
 /** What menus show for a mission: its own name and place, or those of the realm it happens in. */
 export const about = d => { const map = d.map ?? d.id, L = LEVELS[map - 1]; return { id: d.id, map, name: d.name || L.name, place: d.place || L.place || '', blurb: d.blurb, lv: d.lv }; };
 /** Written fragments hidden in each realm: [x, z, title, text]. */
-export const LORE = { ...MORE_LORE,
+export const LORE = { ...MORE_LORE, ...WING_LORE,
   1: [[9, 133, 'Carved on the kneeling statue', 'We asked for four gifts and were given one keeper. We did not ask what it cost the keeper.'], [-66, 10, 'Scratched beneath the moss', 'The roots came up on the third night. They were looking for something to hold.']],
   2: [[-30, 34, 'A child’s chalk on the well', 'mama says the smoke dogs only take you if you run so i am being a stone'], [92, -36, 'The miller’s ledger', 'Eleven sacks. Nine sacks. Four. Then only the word NORTH, pressed so hard it tore the page.']],
   3: [[25, 58, 'Temple inscription', 'Fire to ask. Stone to answer. Water to remember. Air to let go. No door was ever opened with only one.'], [-14, -18, 'A novice’s margin note', 'Master Ysolde says the colossus dreams. I sat with him all winter. I think he is just lonely.']],
