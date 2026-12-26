@@ -101,6 +101,7 @@ MISSION=1 LG=ru node tests/harness.js tests/bot.js
 
 - three.js, MIT licence
 - Humanoid base rig: Xbot, from Mixamo
+- Fighting, dancing, tumbling and falling (`assets/moves.js`): "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - Beast base: Khronos glTF sample "Fox". Mesh by PixelMannen (CC0), rig and animation by @tomkranis (CC BY 4.0)
 - Hand models: WebXR generic hands, MIT licence
 - Fonts: Philosopher and Alegreya Sans, SIL Open Font Licence

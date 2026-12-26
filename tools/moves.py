@@ -1,8 +1,9 @@
 """Builds assets/moves.js: short pieces of real recorded movement for the heroes.
 Source: CMU Graphics Lab motion capture database (free for any use), BVH copies by B. Hahne.
   python3 -I tools/moves.py <folder with NN_MM.bvh>      missing files are fetched
+Mixamo works too: put "Sprint.fbx" (FBX Binary, Without Skin, 30 fps) into the same folder and name it in the table, 'sprint': ('Sprint.fbx', 0, .7, 1, dict(face=.1, loop=1)).
 Bones are stored as world turns away from the T-pose; the game skeleton rests with every bone unrotated, so they fit it directly."""
-import base64, gzip, json, os, struct, sys, urllib.request
+import base64, gzip, json, os, struct, sys, urllib.request, zlib
 import numpy as np
 SRC = 'https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/%03d/%s.bvh'
 FPS = 30
@@ -40,8 +41,58 @@ def quat(M):
     a, b, d = M[..., 2, 1] - M[..., 1, 2], M[..., 0, 2] - M[..., 2, 0], M[..., 1, 0] - M[..., 0, 1]; e, f, g = M[..., 0, 1] + M[..., 1, 0], M[..., 0, 2] + M[..., 2, 0], M[..., 1, 2] + M[..., 2, 1]
     o = np.stack([np.stack([a, b, d, c[0]], -1), np.stack([c[1], e, f, a], -1), np.stack([e, c[2], g, b], -1), np.stack([f, g, c[3], d], -1)], -2); q = np.take_along_axis(o, k[..., None, None].repeat(4, -1), -2)[..., 0, :]; return q / np.linalg.norm(q, axis=-1, keepdims=True)
 mem = {}
+def fbx(path):
+    """Bones of a binary FBX: name, parent, PreRotation, rest, curves of rotation and travel."""
+    b = open(path, 'rb').read(); assert b[:18] == b'Kaydara FBX Binary', 'FBX Binary is needed'; big = struct.unpack_from('<I', b, 23)[0] >= 7500; hf, hs = ('<QQQB', 25) if big else ('<IIIB', 13)
+    def prop(i):
+        t = chr(b[i]); i += 1
+        if t in 'YCIFDL': f = '<' + dict(Y='h', C='?', I='i', F='f', D='d', L='q')[t]; return struct.unpack_from(f, b, i)[0], i + struct.calcsize(f)
+        if t in 'SR': n = struct.unpack_from('<I', b, i)[0]; return b[i + 4:i + 4 + n], i + 4 + n
+        n, enc, size = struct.unpack_from('<III', b, i); raw = b[i + 12:i + 12 + (size if enc else n * dict(f=4, d=8, l=8, i=4, b=1)[t])]; return np.frombuffer(zlib.decompress(raw) if enc else raw, dict(f='<f4', d='<f8', l='<i8', i='<i4', b='u1')[t]), i + 12 + len(raw)
+    def nodes(i, end):
+        out = []
+        while i < end:
+            e, n, _, k = struct.unpack_from(hf, b, i)
+            if not e: break
+            i += hs; name = b[i:i + k].decode(); i += k; P = []
+            for _ in range(n): v, i = prop(i); P.append(v)
+            out.append((name, P, nodes(i, e) if i < e else [])); i = e
+        return out
+    T = {n: (p, c) for n, p, c in nodes(27, len(b) - 160)}; sub = lambda c, n: next((q for q in c if q[0] == n), (n, [], [])); J, AN, AC = {}, {}, {}
+    for n, p, c in T['Objects'][1]:
+        if n == 'Model': J[p[0]] = dict(name=p[1].split(b'\0')[0].decode().split(':')[-1], par=None, cur={}, **{q[1][0].decode(): np.array(q[1][4:7], float) for q in sub(c, 'Properties70')[2] if q[1][0] in (b'PreRotation', b'Lcl Rotation', b'Lcl Translation')})
+        elif n == 'AnimationCurveNode': AN[p[0]] = {}
+        elif n == 'AnimationCurve': AC[p[0]] = (sub(c, 'KeyTime')[1][0] / 46186158000., sub(c, 'KeyValueFloat')[1][0].astype(float))
+    for _, p, _ in T['Connections'][1]:
+        if p[1] in AC and p[2] in AN: AN[p[2]]['XYZ'.index(p[3].decode()[-1])] = AC[p[1]]
+    for _, p, _ in T['Connections'][1]:
+        if p[1] in J and p[2] in J: J[p[1]]['par'] = p[2]
+        elif p[1] in AN and p[2] in J and len(p) > 3: J[p[2]]['cur'].setdefault(p[3].decode(), AN[p[1]])
+    return J
+def load_fbx(path):
+    J = fbx(path); J = {k: j for k, j in J.items() if 'Hips' in j['name'] or j['par'] in J}; t1 = max((c[0][-1] for j in J.values() for q in j['cur'].values() for c in q.values()), default=0); dt = 1 / 60; ts = np.arange(int(t1 / dt) + 1) * dt; n = len(ts); W, R, X, ix = [], [], [], {}
+    E = lambda v: rot(np.stack([v[..., 2], v[..., 1], v[..., 0]], -1))
+    def key(j, what): d = j.get(what, np.zeros(3)); return np.stack([np.interp(ts, *j['cur'][what][i]) if i in j['cur'].get(what, {}) else np.full(n, d[i]) for i in range(3)], -1)
+    def go(k):
+        j = J[k]
+        if j['name'] in ix: return ix[j['name']]
+        q = go(j['par']) if j['par'] in J and 'Hips' not in j['name'] else None; pre = E(j.get('PreRotation', np.zeros(3))); L = pre @ E(key(j, 'Lcl Rotation')); T = key(j, 'Lcl Translation')
+        if q is None: W.append(L); R.append(pre); X.append(T)
+        else: W.append(W[q] @ L); R.append(R[q] @ pre); X.append(X[q] + np.einsum('nij,nj->ni', W[q], T))
+        ix[j['name']] = len(W) - 1; return ix[j['name']]
+    for k in list(J):
+        if any(J[k]['name'] == a for a, _ in BONES): go(k)
+    P = [np.zeros(3)] * len(W)  # where the bones rest; arms and legs that do not rest straight are straightened, as ours do
+    for j in J.values():
+        i = ix.get(j['name']); q = ix.get(J[j['par']]['name']) if j['par'] in J else None
+        if i is not None and q is not None: P[i] = P[q] + R[q] @ j.get('Lcl Translation', np.zeros(3))
+    for s, sx in (('Left', 1), ('Right', -1)):
+        for a, c, d in (('Arm', 'ForeArm', (sx, 0, 0)), ('ForeArm', 'Hand', (sx, 0, 0)), ('UpLeg', 'Leg', (0, -1, 0)), ('Leg', 'Foot', (0, -1, 0))):
+            u = P[ix[s + c]] - P[ix[s + a]]; u /= np.linalg.norm(u); d = np.array(d, float); v = np.cross(d, u); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R[ix[s + a]] = (np.eye(3) + K + K @ K / (1 + d @ u)).T @ R[ix[s + a]]
+    W = np.stack([w @ r.T for w, r in zip(W, R)], 1); X = np.stack(X, 1); leg = sum(np.linalg.norm(X[0, ix['Left' + b]] - X[0, ix['Left' + a]]) for a, b in (('UpLeg', 'Leg'), ('Leg', 'Foot'))); an = np.minimum(X[:, ix['LeftFoot'], 1], X[:, ix['RightFoot'], 1]); return ({c: ix[g] for g, c in BONES}, W, X, dt, LEG / leg, np.percentile(an, 12))
 def load(D, n):
     if n in mem: return mem[n]
+    if n.lower().endswith('.fbx'): mem[n] = load_fbx(os.path.join(D, n)); return mem[n]
     p = os.path.join(D, n + '.bvh')
     if not os.path.exists(p): urllib.request.urlretrieve(SRC % (int(n.split('_')[0]), n), p)
     head, body = open(p).read().split('MOTION'); names, par, off, st, cur = [], [], [], [], -1

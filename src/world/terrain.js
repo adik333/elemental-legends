@@ -71,7 +71,9 @@ export class Terrain {
         float ice=smoothstep(.25,.7,scar.g+bn*.4*step(.02,scar.g));al=mix(al,vec3(.55,.75,.9),ice*.75);
         if(uRift>0.){float rs=smoothstep(-10.,10.,(vW.x-vW.z)*.70711+(vn(vW.xz*.045)-.5)*26.),lm=dot(al,vec3(.3,.6,.1));vec3 dk=mix(vec3(lm)*vec3(.60,.52,.86),al*vec3(.50,.44,.72),.35+.35*w.w);al=mix(al,dk*mix(1.05,.72,w.z)+w.x*vec3(.018,.004,.05),rs);vNight=rs;}
         diffuseColor.rgb*=al;`)
-        .replace('#include <roughnessmap_fragment>', `float pud=uWet*smoothstep(.55,.40,tH)*smoothstep(.75,.98,normalize(vNw).y);float roughnessFactor=mix(tn.b,.25,uWet*.45);roughnessFactor=mix(roughnessFactor,.05,pud);diffuseColor.rgb*=1.-uWet*.35;tdw*=1.-pud*.8;roughnessFactor=mix(roughnessFactor,.12,ice);`)
+        .replace('#include <roughnessmap_fragment>', `float pud=uWet*smoothstep(.55,.40,tH)*smoothstep(.75,.98,normalize(vNw).y);float roughnessFactor=mix(tn.b,.25,uWet*.45);roughnessFactor=mix(roughnessFactor,.05,pud);diffuseColor.rgb*=1.-uWet*.35;tdw*=1.-pud*.8;roughnessFactor=mix(max(roughnessFactor,.62-uWet*.4),roughnessFactor,pud);roughnessFactor=mix(roughnessFactor,.12,ice);`)
+        .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+{float gl=max(max(pud,ice),uWet*.5);material.specularColor*=mix(.55,1.,gl);material.specularF90=mix(.10,1.,gl);}`)
         .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(tdw,0.)).xyz*.7);')
         .replace('#include <emissivemap_fragment>', `{float lv=smoothstep(.40,.06,c3.a)*w.w;float f=.55+.45*vn(vW.xz*.5+uTime*.25);totalEmissiveRadiance+=uLava*lv*f*(.4+1.4*vn(vW.xz*.12-uTime*.05));
         if(vNight>.01){float a=vn(vW.xz*.21+3.),b=vn(vW.xz*.43+17.),v=smoothstep(.022,.0,abs(a-.5+(b-.5)*.5))*smoothstep(.52,.72,vn(vW.xz*.05+40.))*(.55+.45*sin(uTime*1.3+vW.x*.2+vW.z*.13));totalEmissiveRadiance+=vec3(.62,.16,1.7)*v*vNight*(1.-scar.r)*(.35+.9*(1.-tH))*1.5;}}`);
