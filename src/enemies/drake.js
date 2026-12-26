@@ -90,7 +90,7 @@ export class Drake extends Boss {
     if (this.dead || this.state === 'over' || this.state === 'wait') return 0; if (this.inhale > .12 && !o.tick && (o.el === this.W.weak || o.gag) && (this.gag = (this.gag || 0) + (o.dmg > 45 ? 2 : 1)) >= 2) { this.gag = 0; const g = this.g, m = this.rig.mouth(V()); g.fx.steam(m, 40, 2.4, 7); g.fx.explosion(m, 2, this.W.weak === 'air' ? 'air' : this.W.weak); g.audio.play('steam', m, 1.3); this.poise = 1e4; this.g.ui.toast('Its breath is broken', 'Strike now for heavy damage'); this.quiet = true; }
     if (this.floor && this.hp - o.dmg * 1.6 < this.maxHp * this.floor) return super.damage({ ...o, dmg: Math.max(0, Math.min(o.dmg * .1, this.hp - this.maxHp * this.floor) * .4) }); if (this.W.spare && !this.pack && this.hp < this.maxHp * .1) { this.bow(); return 0; } return super.damage(o);
   }
-  mod(o) { return this.airborne && o.el === 'air' ? 1.15 : 1; }
+  mod(o) { return (this.airborne && o.el === 'air' ? 1.15 : 1) * (this.breed === 'frost' && o.el === 'fire' ? .7 : 1); }
   onBreak() { this.cleanup(); if (this.mode === 'air') { this.mode = 'fall'; this.broken = 12; this.vel.multiplyScalar(.5); this.vel.y = Math.min(this.vel.y, 2); this.say('die', 1.2); } else this.sag = 1; }
   onRecover() { this.sag = 0; this.gndN = 9; this.say('roar', .8); }
   cleanup() { this.inhale = this.fire = 0; this.aimAt = null; this.lookK = 6; this.nav = null; this.sweep = undefined; this.turnTo = null; this.rig.act = this.rig.act === 'die' ? 'die' : null; this.gag = 0; }
