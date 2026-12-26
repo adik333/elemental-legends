@@ -48,6 +48,12 @@ All keys can be changed in Settings. The language switch is on the title screen 
 
 The title menu also has Free flight: any realm, endless flight on jets of fire, no enemies. It opens in third person. "Unlock everything" on the Missions page opens all missions and abilities.
 
+## Missions and challenges
+
+Eighteen story missions. The last eight are about dragons: Skarn over the village, the golden dragon in chains, winter in the drowned city, the defence of Solara from the saddle, the rider of thunder, the valley where dragons are born, the twins of fire and frost, and the one who swallowed the dawn. A dragon draws a breath before its fire: step aside, or strike its open mouth with the element it fears and it falls out of the sky.
+
+Thirty challenges in four groups, each with three stars: dragon hunts, races and battles in the air, defence, and duels. In the saddle: look to steer, W to speed up, S to hover, Shift to race, left mouse for dragon fire, right mouse for fireballs, Q to roar, E for a burning dive, C to roll aside.
+
 ## The sky
 
 Now and then the sky turns. Under the Great Comet fire grows enormous, under the full moon water does, and a thunderstorm lifts lightning and wind.
