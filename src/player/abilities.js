@@ -6,7 +6,7 @@ import { PAL, T } from '../fx/fx.js';
 import { G } from '../core/shaderlib.js';
 import { Tube, waterMat, windMat, angle } from './spells.js';
 import { ARTS } from './arts.js';
-import { acroFor } from './acro.js';
+import { LEAD } from './style.js';
 import { V, rand, clamp, lerp, ease, TAU, damp, pick, over } from '../core/util.js';
 
 const UP = V(0, 1, 0), tq = V();
@@ -41,7 +41,7 @@ export class Abilities {
     if (this.cd[id] > 0) { return false; } if (this.p.en < a.cost * (a.hold ? .25 : 1)) { quiet || this.deny('Not enough energy', 'en'); return false; } return true;
   }
   spend(id, k = 1) { const a = ABILITIES[id]; this.p.en -= a.cost * k * (this.g.celest?.cheap(a.el, this.p) ?? 1); this.p.enWait = .55; this.cd[id] = a.cd * (id === 'dash' ? 1 - this.pr.v('dashCd') : 1) * (this.g.arena ? .8 : 1); if (this.local) this.g.stats.casts++; }
-  cancel() { if (this.hold) { const id = this.hold; this.H.stop(this.holdClip); this.hold = null; this['end_' + id]?.(); this.p.onCast?.(id, this.charge, 2); } this.held?.removeFromParent(); this.held = null; if (this.globe) this.globe.visible = false; if (this.vshell) this.vshell.visible = false; this.p.shieldUp = false; if (this.shieldM) this.shieldM.visible = false; this.charge = 0; for (const k of ['beam', 'shield', 'charge', 'grip']) this.loop(k, null, 0); }
+  cancel() { if (this.hold) { const id = this.hold; this.H.stop(this.holdClip); this.p.body?.relax?.(); this.hold = null; this['end_' + id]?.(); this.p.onCast?.(id, this.charge, 2); } this.held?.removeFromParent(); this.held = null; if (this.globe) this.globe.visible = false; if (this.vshell) this.vshell.visible = false; this.p.shieldUp = false; if (this.shieldM) this.shieldM.visible = false; this.charge = 0; for (const k of ['beam', 'shield', 'charge', 'grip']) this.loop(k, null, 0); }
   select(el) { if (this.p.el === el) return; if (this.local && this.g.arena && !this.g.arena.mayUse(el)) return; if (this.p.avail?.[el] === false) return this.deny(this.why[el] || 'This power still sleeps', el); this.cancel(); this.p.el = el; this.H.setElement(el); if (this.local) { this.g.audio.play('select_' + el); this.g.ui.element(el); } this.p.castGlow = 1; }
   tickCd(dt) { const r = dt * (1 + this.pr.v('cdr')) * (this.p.overdrive > 0 ? 2 : 1) * (this.p.surgeT > 0 ? 1.7 : 1); for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] -= r; this.busy -= dt; this.p.castGlow = damp(this.p.castGlow, this.hold ? .5 + this.charge * .8 : 0, 5, dt); this._surge(dt); }
   /** The player's own hands. */
@@ -56,20 +56,23 @@ export class Abilities {
   drive(dt) { this.sense(dt); this.tickCd(dt); const p = this.p; if (p.dead || p.locked) { if (this.hold) this.cancel(); return; } if (this.hold) this._holding(dt, this.want); }
   try(id, quiet) {
     if (this.busy > 0 && !['dash', 'convergence', 'flash'].includes(id)) return false; if (this.g.arena && this.g.arena.frozen) return false; if (!this.can(id, quiet)) return false; const a = ABILITIES[id]; if (this.local) this.g.mission?.onCast?.(id, a.el);
-    if (this.hold) this.cancel(); if (a.charge || a.hold) { this.hold = id; this.charge = 0; this.ht = 0; this.holdClip = CLIP[id]; this.H.play(this.holdClip); this['start_' + id]?.(); if (a.hold) this._acro(id); this.p.onCast?.(id, 0, 1); return true; }
-    this.spend(id); this.busy = .3; this.p.castGlow = 1; this._acro(id); this.p.onCast?.(id, 0, 0); this[id](); return true;
+    if (this.hold) this.cancel(); if (a.charge || a.hold) { this.hold = id; this.charge = 0; this.ht = 0; this.holdClip = CLIP[id]; this.H.play(this.holdClip); this['start_' + id]?.(); if (a.hold) this._acro(id); else this.p.body?.wind(id, this.p); this.p.onCast?.(id, 0, 1); return true; }
+    this.spend(id); this.busy = .3; this.p.castGlow = 1; this._acro(id); this.p.onCast?.(id, 0, 0); this._cast(id); return true;
   }
-  /** Bodies answer spells: every art has its own leap, turn or stance. */
+  /** Bodies answer spells: every art has its own blow, leap, turn or stance. */
   _acro(id, c = 0) {
-    const p = this.p, B = p.body, n = this.seq[id] = (this.seq[id] ?? -1) + 1; if (!B?.acro) return; let k = id === 'dash' || id === 'flash' ? null : acroFor(id, n, c); if (id === 'dash') { const w = p.wish, f = w.lengthSq() < .1 ? 1 : w.dot(p.flat), r = w.dot(p.right); k = p.flying ? 'side' : f > .6 ? (p.grounded ? 'roll' : 'flip') : f < -.6 ? 'back' : 'side'; B.acro.play(k, Math.sign(r) || 1); if (this.third && p.grounded && k !== 'roll') { p.vel.y = Math.max(p.vel.y, 5); p.grounded = false; } return; }
-    if (!k || p.swim) return; const A = B.acro.play(k, n % 2 ? -1 : 1) || B.acro.a; if (this.third && p.grounded && A?.hop && !p.ghost) { p.vel.y = Math.max(p.vel.y, A.hop); p.grounded = false; if (p.launch) p.launch(); if (A.hop > 6) { this.g.fx.dust(p.pos, 6, .8, 3.5); this.snd('jump', null, .6); } }
+    const p = this.p, B = p.body, g = this.g; this.lead = false; if (!B?.acro) return; if (id === 'flash') return;
+    if (id === 'dash') { const w = p.wish, f = w.lengthSq() < .1 ? 1 : w.dot(p.flat), r = w.dot(p.right), k = p.flying ? 'side' : f > .6 ? (p.grounded ? 'roll' : 'flip') : f < -.6 ? 'back' : 'side'; if (p.flying) B.acro.play('side', Math.sign(r) || 1); else B.trick(k, Math.sign(r) || 1); if (this.third && p.grounded && k === 'back') { p.vel.y = Math.max(p.vel.y, 5.6); p.grounded = false; } return; }
+    if (p.swim) return; const e = B.strike(id, c, p); this.lead = !!e && !e.acro; if (e?.hop && this.third && p.grounded && !p.ghost) { p.vel.y = Math.max(p.vel.y, e.hop); p.grounded = false; if (p.launch) p.launch(); if (e.hop > 6) { g.fx.dust(p.pos, 6, .8, 3.5); this.snd('jump', null, .6); } }
   }
   _holding(dt, on) {
     const id = this.hold, a = ABILITIES[id]; this.ht += dt; if (this.p.avail[a.el] === false) { this.deny(this.why[a.el], a.el); this.cancel(); this.cd[id] = .4; return; }
     if (a.charge) { this.charge = clamp((this.ht - .16) / .95); this['charge_' + id]?.(dt, this.charge); if (!on && this.ht > .07) this.release(this.charge); }
     else { const k = { beam: 1 - this.pr.v('beamCost'), shield: 1 - this.pr.v('shCost') }[id] ?? 1, cost = a.cost * dt * k * (this.g.celest?.cheap(a.el, this.p) ?? 1); if (!on || this.p.en < cost || a.max && this.ht > a.max) { this.cancel(); this.cd[id] = a.cd; return; } this.p.en -= cost; this.p.enWait = .4; this['tick_' + id](dt); }
   }
-  release(c) { const id = this.hold; this.hold = null; this.H.stop(this.holdClip); this.spend(id, 1 + c * 1.3); this.busy = .16; this.p.castGlow = 1.2; this._acro(id, c); this.p.onCast?.(id, c, 3); this[id](c); this.charge = 0; }
+  release(c) { const id = this.hold; this.hold = null; this.H.stop(this.holdClip); this.spend(id, 1 + c * 1.3); this.busy = .16; this.p.castGlow = 1.2; this._acro(id, c); this.p.onCast?.(id, c, 3); this._cast(id, c); this.charge = 0; }
+  /** Seen from outside, a shot leaves with the fist or the foot, not before it. */
+  _cast(id, c) { const d = this.p.body?.vis === 2 && this.lead ? LEAD[id] : 0; if (d) this.after(d, () => { if (!this.p.dead) this[id](c); }); else this[id](c); }
   clip(id) { return CLIP[id]; }
   aim(max = 130) { return this.p.aim(max); }
   /** Launch velocity from the hand so the shot lands where the crosshair points. */

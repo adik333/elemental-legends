@@ -21,8 +21,6 @@ export const ACRO = {
   sway: { dur: .78, hop: 0, fwd: u => .22 * bell(u), rot: (u, s) => [.14 * bell(u), .85 * s * Math.sin(u * TAU), .22 * s * Math.sin(u * TAU)], y: u => -.20 * bell(u), pose: (R, u, s) => { const k = bell(u) * .85; legs(R, [[-.5, -.9, .35 * s], [-.1, -1, -.2]], [[.5, -.9, -.35 * s], [.1, -1, -.2]], k); }, arms: () => 1 },
   rise: { dur: 1.5, hop: 5.6, float: 1, rot: u => [-.22 * hump(u, .05, .3, .8, 1), 0, 0], pose: (R, u) => { const k = hump(u, .03, .2, .85, 1); legs(R, [[-.10, -1, .18], [-.02, -1, -.35]], [[.14, -.75, .6], [.04, -1, -.55]], k); }, arms: () => 1 },
 };
-const SEQ = { fireball: ['jab', 'kick', 'spin', 'jab', 'twist'], rock: ['jab', 'stomp', 'spin'], water: ['sway', 'jab', 'spin'], bolt: ['jab', 'sway', 'spin'], gust: ['spin', 'jab', 'kick'], blade: ['spin', 'jab', 'twist'], flameWave: ['twist'], fireBlast: ['leap'], meteor: ['back'], wall: ['stomp'], spikes: ['leap'], quake: ['leap'], armor: ['sway'], whip: ['twist'], freeze: ['spin'], wave: ['rise'], tornado: ['twist'], tempest: ['rise'], convergence: ['rise'], lightning: ['stance'], inferno: ['stance'], healing: ['sway'], metal: ['jab'], spears: ['rise'], sphere: ['back'], chain: ['twist'], thunder: ['rise'], surge: ['rise'], beam: ['stance'], blood: ['stance'], grip: ['stance'], stasis: ['stance'] };
-export const acroFor = (id, n, c = 0) => { const s = SEQ[id]; if (!s) return null; if (c > .75) return { fireball: 'twist', rock: 'leap', water: 'back', bolt: 'back' }[id] || s[0]; return s[n % s.length]; };
 /** Runs on a Hero body. */
 export class Acro {
   constructor() { this.a = null; this.t = 0; this.s = 1; this.k = 0; }
