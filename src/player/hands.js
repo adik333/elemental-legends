@@ -7,7 +7,7 @@ import { GLTFLoader } from '../../vendor/addons/GLTFLoader.js';
 import { model } from '../../assets/models.js';
 import { triMat } from '../world/textures.js';
 import { limbGeo, blockGeo, rockGeo, merge, clean, xf } from '../world/geo.js';
-import { damp, lerp, clamp, ease, rand, V, TAU } from '../core/util.js';
+import { damp, lerp, clamp, ease, rand, V, TAU, HUE } from '../core/util.js';
 import { G, NOISE } from '../core/shaderlib.js';
 import { PAL, T } from '../fx/fx.js';
 
@@ -125,7 +125,8 @@ export class Hands {
   palm(k, out = V()) { const s = this.side[k]; return out.copy(s.palm); }
   /** Palm in world space, corrected for the narrower view-model lens. */
   palmWorld(k, out = V()) { const b = this.game.player.body; if (b?.vis === 2 && !this.game.cine.active) return b.palm(k, out); this.palm(k, out); const c = this.game.camera, f = Math.tan(c.fov * Math.PI / 360) / Math.tan(this.cam.fov * Math.PI / 360); out.x *= f; out.y *= f; return out.applyMatrix4(c.matrixWorld); }
-  update(dt, P) {
+  update(dt, P) { const h = HUE.on; HUE.on = P?.abil?.blue ? 1 : 0; this._update(dt, P); HUE.on = h; }
+  _update(dt, P) {
     if (!this.side.r) return; const t = G.uTime.value, g = this.game; this.t += dt * (this.speed || 1); this.kick = damp(this.kick, 0, 9, dt); this.elK = damp(this.elK, 1, 4, dt);
     const sp = P.speedK || 0; this.bob += dt * lerp(1.2, 10.5, Math.min(sp, 1)) * (P.sprint ? 1.12 : 1); const bx = Math.sin(this.bob * .5) * .011 * sp, by = Math.abs(Math.cos(this.bob * .5)) * .013 * sp; this.sway.x = damp(this.sway.x, clamp(-P.lookX * .0011, -.05, .05), 9, dt); this.sway.y = damp(this.sway.y, clamp(P.lookY * .0011, -.05, .05), 9, dt);
     this.lower = damp(this.lower, P.sprint && !this.clip ? 1 : 0, 7, dt); const fall = clamp((P.vel?.y || 0) * .004, -.045, .05);

@@ -7,7 +7,7 @@ import { rockGeo, spikeGeo, limbGeo } from '../world/geo.js';
 import { wind, GALE } from '../fx/wind.js';
 import { orbit } from './terra.js';
 import { triMat } from '../world/textures.js';
-import { V, rand, clamp, lerp, ease, TAU, smooth, damp } from '../core/util.js';
+import { V, rand, clamp, lerp, ease, TAU, smooth, damp, HUE } from '../core/util.js';
 
 const UP = V(0, 1, 0), tmp = V(), tmp2 = V();
 /** Glass-like moving water used by orbs, whips, waves and shields. */
@@ -41,17 +41,18 @@ export function fireMat(o = {}) {
 export class Spells {
   constructor(game) {
     this.game = game; this.group = new THREE.Group(); game.scene.add(this.group); this.list = []; this.projs = []; const sh = game.pipeline.shared;
-    this.M = { rock: triMat({ tex: 'rock', scale: .55 }), rockHot: triMat({ tex: 'ash', scale: .35, glow: 0xff5a14, glowK: 6 }), water: waterMat(sh, { amp: .22 }), waterTube: waterMat(sh, { amp: .16 }), ice: new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x2a7ab0, emissiveIntensity: .7, roughness: .16, metalness: .1, flatShading: true }), fire: fireMat({ i: 6 }), dark: fireMat({ c: 0x9a3aff, i: 5 }), stormy: fireMat({ c: 0x6a9aff, i: 5 }) };
+    this.M = { rock: triMat({ tex: 'rock', scale: .55 }), rockHot: triMat({ tex: 'ash', scale: .35, glow: 0xff5a14, glowK: 6 }), water: waterMat(sh, { amp: .22 }), waterTube: waterMat(sh, { amp: .16 }), ice: new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x2a7ab0, emissiveIntensity: .7, roughness: .16, metalness: .1, flatShading: true }), fire: fireMat({ i: 6 }), fireBlue: fireMat({ c: 0x2a7cff, i: 6 }), dark: fireMat({ c: 0x9a3aff, i: 5 }), stormy: fireMat({ c: 0x6a9aff, i: 5 }) };
+    { const M = this.M, or = M.fire; Object.defineProperty(M, 'fire', { get: () => HUE.on ? M.fireBlue : or, enumerable: true }); }
     this.geo = { sph: new THREE.IcosahedronGeometry(1, 4), rocks: [1, 2, 3, 4, 5].map(i => rockGeo(i + 40, 2, 12)), spikes: [1, 2, 3, 4].map(i => spikeGeo(i, 7)), slab: [1, 2, 3].map(i => { const g = rockGeo(i + 60, 3, 12, .05); g.scale(.95, 1.9, .55); return g; }), shard: spikeGeo(9, 5) };
   }
   mesh(g, m, fx = false, shadow = true) { const o = new THREE.Mesh(g, m); if (fx) o.layers.set(LAYER.FX); else if (shadow) o.castShadow = o.receiveShadow = true; this.group.add(o); return o; }
-  add(u, o = {}) { const e = { u, t: 0, ...o }; this.list.push(e); return e; }
+  add(u, o = {}) { const e = { u, t: 0, hue: HUE.on, ...o }; this.list.push(e); return e; }
   clear() { this.list.forEach(e => e.end?.()); this.projs.forEach(p => p.mesh?.removeFromParent()); this.list = []; this.projs = []; this.group.clear(); }
-  update(dt) { for (const e of this.list) { e.t += dt; if (e.u(dt, e) === false) { e.dead = true; e.end?.(); } } this.list = this.list.filter(e => !e.dead); for (const p of this.projs) this._proj(p, dt); this.projs = this.projs.filter(p => !p.dead); }
+  update(dt) { for (const e of this.list) { e.t += dt; HUE.on = e.hue; if (e.u(dt, e) === false) { e.dead = true; e.end?.(); } } this.list = this.list.filter(e => !e.dead); for (const p of this.projs) { HUE.on = p.hue; this._proj(p, dt); } HUE.on = 0; this.projs = this.projs.filter(p => !p.dead); }
 
   // ---- projectiles -----------------------------------------------------
   /** o: pos, vel, r, dmg, el, foe(bool), life, g, home, aoe, mesh, trail(dt,p), onHit(p,target), pierce, spin */
-  shoot(o) { const p = { life: 4, r: .3, g: 0, hits: [], t: 0, ...o }; p.pos = p.pos.clone(); p.vel = p.vel.clone(); if (p.mesh) { p.mesh.position.copy(p.pos); if (!p.mesh.parent) this.group.add(p.mesh); } this.projs.push(p); return p; }
+  shoot(o) { const p = { life: 4, r: .3, g: 0, hits: [], t: 0, hue: HUE.on, ...o }; p.pos = p.pos.clone(); p.vel = p.vel.clone(); if (p.mesh) { p.mesh.position.copy(p.pos); if (!p.mesh.parent) this.group.add(p.mesh); } this.projs.push(p); return p; }
   _proj(p, dt) {
     p.t += dt; p.life -= dt; const g = this.game; if (p.life <= 0) return this._kill(p, null); if (p.t < (p.delay || 0)) return;
     if (p.home && p.target && !p.target.dead) { tmp.copy(p.target.center ? p.target.center(tmp2) : p.target.pos).sub(p.pos).normalize().multiplyScalar(p.vel.length()); p.vel.lerp(tmp, 1 - Math.exp(-p.home * dt)); }

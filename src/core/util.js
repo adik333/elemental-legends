@@ -6,6 +6,8 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Frame-rate independent exponential approach. */
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+/** Colour of the flame being drawn right now: 0 orange, 1 blue. Set by whoever casts, remembered by every spell. */
+export const HUE = { on: 0 };
 export const TAU = Math.PI * 2;
 export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);

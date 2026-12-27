@@ -55,6 +55,7 @@ export class Build {
   v(k) { const b = this.buff, s = this.s; if (ART.has(k)) return (1 + (s.pow || 0) + (b.might > 0 ? .3 : 0) + (b.bless > 0 ? .15 : 0)) * this.k * TUNE[this.el] - 1; if (k === 'speed') return (s.speed || 0) + (b.haste > 0 ? .4 : 0); if (k === 'siege') return (s.siege || 0) + (b.bless > 0 ? .3 : 0); return (s[k] || 0) + (BASE[k] || (k === 'cdr' || k === 'regen' ? 0 : MASTER.v(k))); }
   has(id) { return this.level >= needOf(id); }
   addXp(n) { if (this.level >= MAXL) return 0; this.xp += n; let up = 0; while (this.level < MAXL && this.xp >= xpNeed(this.level)) { this.xp -= xpNeed(this.level); this.level++; up++; } if (this.level >= MAXL) this.xp = 0; return up; }
+  get blue() { return this.level >= 12; }
   get xpK() { return this.level >= MAXL ? 1 : clamp(this.xp / xpNeed(this.level)); }
   earn(n) { this.gold += n; this.worth += n; }
   /** Price after the parts already carried, and which of them would be used. */

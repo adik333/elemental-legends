@@ -7,7 +7,7 @@ import { G, NOISE, ATMOS_PARS, atmosUniforms } from '../core/shaderlib.js';
 import { LAYER } from '../core/pipeline.js';
 import { rockGeo } from '../world/geo.js';
 import { triMat } from '../world/textures.js';
-import { rand, clamp, TAU, V, lerp } from '../core/util.js';
+import { rand, clamp, TAU, V, lerp, HUE } from '../core/util.js';
 
 export const PAL = {
   fire: { c: 0xff7a22, hot: [5.6, 1.9, .36, 1], mid: [4, .95, .14, .95], cool: [1.4, .15, .02, 0], mid0: [4, .95, .14, 0], light: new THREE.Color(1, .45, .12) },
@@ -19,6 +19,8 @@ export const PAL = {
   dark: { c: 0xb04aff, hot: [3.4, .8, 6, .9], mid: [1.6, .3, 3.2, .8], cool: [.3, .02, .6, 0], light: new THREE.Color(.6, .2, 1) },
   storm: { c: 0x9ab8ff, hot: [4, 5.4, 9, 1], mid: [1.8, 2.6, 5, .9], cool: [.3, .5, 1.2, 0], light: new THREE.Color(.55, .7, 1) },
 };
+/** Light of the blue flame. */
+export const BLUE = new THREE.Color(.05, .24, .85);
 const SMOKE0 = [.05, .045, .042, .75], SMOKE1 = [.12, .115, .11, 0], DUST0 = [.33, .27, .2, .55], DUST1 = [.4, .34, .26, 0], STEAM0 = [.75, .8, .85, .45], STEAM1 = [.9, .93, .95, 0];
 const d3 = () => { const z = rand(-1, 1), a = rand(TAU), r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a)]; };
 
@@ -40,9 +42,9 @@ export class FX {
   }
   // ---- lights ----------------------------------------------------------
   /** Request a light for this frame. */
-  light(p, col, I, R, flick = 0) { const c = this.game.camera.position, d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z); if (d > R + 60) return; this.req.push({ x: p.x, y: p.y, z: p.z, col, I: I * (1 - flick + flick * (Math.sin(G.uTime.value * 13 + p.x * 3) * .35 + Math.sin(G.uTime.value * 23.7 + p.z) * .25 + .6)), R, s: I * R / (d * d + 25) }); }
+  light(p, col, I, R, flick = 0) { if (HUE.on && col === PAL.fire.light) col = BLUE; const c = this.game.camera.position, d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z); if (d > R + 60) return; this.req.push({ x: p.x, y: p.y, z: p.z, col, I: I * (1 - flick + flick * (Math.sin(G.uTime.value * 13 + p.x * 3) * .35 + Math.sin(G.uTime.value * 23.7 + p.z) * .25 + .6)), R, s: I * R / (d * d + 25) }); }
   /** One-shot flash light. */
-  flash(p, col, I, R, dur = .4) { this.flashes.push({ p: V(p.x, p.y, p.z), col, I, R, t: 0, dur }); }
+  flash(p, col, I, R, dur = .4) { if (HUE.on && col === PAL.fire.light) col = BLUE; this.flashes.push({ p: V(p.x, p.y, p.z), col, I, R, t: 0, dur }); }
   update(dt) {
     const now = G.uTime.value;
     this.flashes = this.flashes.filter(f => { f.t += dt; const k = 1 - f.t / f.dur; if (k <= 0) return false; this.light(f.p, f.col, f.I * k * k, f.R); return true; });
@@ -59,7 +61,7 @@ export class FX {
   }
   clear() { this.bolts.clear(); this.vol.clear(); this.p.clear(); this.d.clear(); this.vm.clear(); this.deb.forEach(d => d.on = false); this.flashes.length = 0; this.rings.forEach(r => { r.t = 1; r.m.visible = false; }); this.tele.forEach(r => { r.t = 1; r.m.visible = false; }); }
   // ---- primitives ------------------------------------------------------
-  ring(p, r, col, dur = .6, w = .22, up = null) { const o = this.rings.reduce((a, b) => b.t > a.t ? b : a); o.t = 0; o.dur = dur; o.r = r; o.m.position.set(p.x, p.y, p.z); o.m.quaternion.identity(); if (up) o.m.quaternion.setFromUnitVectors(V(0, 1, 0), up); o.m.material.uniforms.uC.value.set(col); o.m.material.uniforms.uW.value = w; o.m.visible = true; }
+  ring(p, r, col, dur = .6, w = .22, up = null) { if (HUE.on && (col >> 16) > (col & 255) * 1.5) col = 0x4aa0ff; const o = this.rings.reduce((a, b) => b.t > a.t ? b : a); o.t = 0; o.dur = dur; o.r = r; o.m.position.set(p.x, p.y, p.z); o.m.quaternion.identity(); if (up) o.m.quaternion.setFromUnitVectors(V(0, 1, 0), up); o.m.material.uniforms.uC.value.set(col); o.m.material.uniforms.uW.value = w; o.m.visible = true; }
   telegraph(x, z, r, dur, col = 0xff3a12, y0 = null) { const o = this.tele.reduce((a, b) => b.t > a.t ? b : a), g = o.m.geometry.attributes.position, L = this.game.level; o.t = 0; o.dur = dur; for (let i = 0; i < g.count; i++) { const X = x + o.base[i * 3] * r, Z = z + o.base[i * 3 + 2] * r; g.setXYZ(i, X, (y0 ?? L.ground(X, Z, L.h(x, z) + 6, 3).h) + .12, Z); } g.needsUpdate = true; o.m.material.uniforms.uC.value.set(col); o.m.visible = true; return o; }
   debris(p, n, speed = 7, size = .3, up = 6, life = 5) { for (let i = 0; i < n * Math.min(1, this.k + .3); i++) { const o = this.deb[this.debI++ % this.nDeb], a = rand(TAU), s = rand(.3, 1) * speed; o.on = true; o.rest = false; o.p.set(p.x + rand(-.3, .3), p.y + rand(.3), p.z + rand(-.3, .3)); o.v.set(Math.cos(a) * s, rand(.4, 1) * up, Math.sin(a) * s); o.w.set(rand(-9, 9), rand(-9, 9), rand(-9, 9)); o.r.set(rand(6), rand(6), rand(6)); o.s = size * rand(.4, 1.3); o.life = life * rand(.6, 1.2); } }
   lightning(a, b, col = 0xa8c8ff, w = .16, dur = .28, o) { return this.bolts.strike(a, b, col, w, dur, o); }

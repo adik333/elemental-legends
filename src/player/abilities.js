@@ -8,7 +8,7 @@ import { Tube, waterMat, windMat, angle } from './spells.js';
 import { ARTS } from './arts.js';
 import { TERRA } from './terra.js';
 import { LEAD } from './style.js';
-import { V, rand, clamp, lerp, ease, TAU, damp, pick, over } from '../core/util.js';
+import { V, rand, clamp, lerp, ease, TAU, damp, pick, over, HUE } from '../core/util.js';
 
 const UP = V(0, 1, 0), tq = V();
 export const BAL = { fire: 1, water: 1.05, ice: 1.05, earth: 1.25, metal: 1.2, air: 1.35, storm: 1 };
@@ -23,7 +23,7 @@ export class Abilities {
   thirdOf(q) { return q !== this.g.player || q.third > .5; }
   /** Size and reach granted by comet, full moon or storm. */
   z(el) { return this.g.celest ? this.g.celest.size(el, this.p) : 1; }
-  pow(el) { const base = this.p.powK ?? (1 + .085 * (this.pr.level - 1)) * (1 + this.pr.v(el)); return base * (BAL[el] || 1) * this._pve(el) * (this.g.celest ? this.g.celest.power(el, this.p) : 1) * (this.p.overdrive > 0 ? 1.25 : 1); }
+  pow(el) { const base = this.p.powK ?? (1 + .085 * (this.pr.level - 1)) * (1 + this.pr.v(el)); return base * (BAL[el] || 1) * this._pve(el) * (el === 'fire' && this.local && !this.g.arena && this.pr.blue ? 1.2 : 1) * (this.g.celest ? this.g.celest.power(el, this.p) : 1) * (this.p.overdrive > 0 ? 1.25 : 1); }
   hit(e, el, dmg, dir, o = {}) { if (this.p.ghost) return 0; const r = e.damage({ dmg: dmg * this.pow(el) * rand(.92, 1.08), el, dir: dir?.clone?.() || V(), player: this.local, by: this.p, ...o, ...(el === 'storm' && o.stunT && this.pr.v('heart') ? { stunT: o.stunT * 1.5 } : null) }); if (el === 'water' && this.pr.v('leech') && r) this.p.heal(r * this.pr.v('leech')); return r; }
   boom(c, R, o, skip) { return this.g.aoe(c, R, { by: this.p, player: this.local, ...o }, skip); }
   after(t, fn) { return this.S.add((dt, e) => { if (e.t >= t) { fn(); return false; } }); }
@@ -45,6 +45,8 @@ export class Abilities {
   cancel() { if (this.hold) { const id = this.hold; this.H.stop(this.holdClip); this.p.body?.relax?.(); this.hold = null; this['end_' + id]?.(); this.p.onCast?.(id, this.charge, 2); } this.held?.removeFromParent(); this.held = null; if (this.globe) this.globe.visible = false; if (this.vshell) this.vshell.visible = false; this.p.shieldUp = false; if (this.shieldM) this.shieldM.visible = false; this.charge = 0; for (const k of ['beam', 'shield', 'charge', 'grip']) this.loop(k, null, 0); }
   select(el) { if (this.p.el === el) return; if (this.local && this.g.arena && !this.g.arena.mayUse(el)) return; if (this.p.avail?.[el] === false) return this.deny(this.why[el] || 'This power still sleeps', el); this.cancel(); this.p.el = el; this.H.setElement(el); if (this.local) { this.g.audio.play('select_' + el); this.g.ui.element(el); } this.p.castGlow = 1; }
   tickCd(dt) { const r = dt * (1 + this.pr.v('cdr')) * (this.p.overdrive > 0 ? 2 : 1) * (this.p.surgeT > 0 ? 1.7 : 1); for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] -= r; if (this.wallCd > 0) this.wallCd -= r; this.busy -= dt; this.p.castGlow = damp(this.p.castGlow, this.hold ? .5 + this.charge * .8 : 0, 5, dt); this._surge(dt); }
+  /** Does this caster's fire burn blue? Masters of fire only; the owner may keep it orange. */
+  get blue() { const p = this.p; if (p.blue !== undefined) return p.blue; if (this.local && !this.g.arena) { const f = this.g.settings.flame; if (f === 'blue') return true; if (f === 'orange') return false; } return !!this.pr.blue; }
   /** The player's own hands. */
   update(dt) {
     const p = this.p, I = this.g.input; this.sense(dt); this.tickCd(dt); if (p.dead || p.locked) { if (this.hold) this.cancel(); return; } if (p.mount) return p.mount.arts(dt);
@@ -54,8 +56,10 @@ export class Abilities {
     for (const id in ABILITIES) { const a = ABILITIES[id]; if (a.el !== p.el || ['jump', 'fly', 'ult'].includes(a.slot)) continue; const auto = a.slot === 'Mouse0' || id === 'blade'; if (I.hit(a.slot) || ((a.hold || auto) && I.is(a.slot) && this.busy <= 0 && !(this.cd[id] > 0))) { if (this.try(id, !I.hit(a.slot))) break; } }
   }
   /** Rivals and bots: press with try(), keep `want` true to go on holding. */
-  drive(dt) { this.sense(dt); this.tickCd(dt); const p = this.p; if (p.dead || p.locked) { if (this.hold) this.cancel(); return; } if (this.hold) this._holding(dt, this.want); }
-  try(id, quiet) {
+  drive(dt) { HUE.on = this.blue ? 1 : 0; this._drive(dt); HUE.on = 0; }
+  _drive(dt) { this.sense(dt); this.tickCd(dt); const p = this.p; if (p.dead || p.locked) { if (this.hold) this.cancel(); return; } if (this.hold) this._holding(dt, this.want); }
+  try(id, quiet) { const h = HUE.on; HUE.on = this.blue ? 1 : 0; const r = this._try(id, quiet); HUE.on = h; return r; }
+  _try(id, quiet) {
     if (this.busy > 0 && !['dash', 'convergence', 'flash'].includes(id)) return false; if (this.g.arena && this.g.arena.frozen) return false; if (!this.can(id, quiet)) return false; const a = ABILITIES[id]; if (this.local) this.g.mission?.onCast?.(id, a.el);
     if (this.hold) this.cancel(); if (a.charge || a.hold) { this.hold = id; this.charge = 0; this.ht = 0; this.holdClip = CLIP[id]; this.H.play(this.holdClip); this['start_' + id]?.(); if (a.hold) this._acro(id); else this.p.body?.wind(id, this.p); this.p.onCast?.(id, 0, 1); return true; }
     this.spend(id); this.busy = .3; this.p.castGlow = 1; this._acro(id); this.p.onCast?.(id, 0, 0); this._cast(id); return true;

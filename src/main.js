@@ -4,7 +4,7 @@ import { Pipeline } from './core/pipeline.js';
 import { Input, DEFAULT_KEYS } from './core/input.js';
 import { Audio } from './core/audio.js';
 import { G } from './core/shaderlib.js';
-import { V, clamp, damp, lerp, rand, Scripts, now, pick, TAU } from './core/util.js';
+import { V, clamp, damp, lerp, rand, Scripts, now, pick, TAU, HUE } from './core/util.js';
 import { DETAIL, loadMaterials, bakeTextures } from './world/textures.js';
 import { Level } from './world/level.js';
 import { LEVELS } from './world/levels.js';
@@ -41,7 +41,7 @@ export const QUALITY = {
 };
 const OPTS = q => ({ msaa: q.msaa, ao: q.ao, rays: q.rays, vol: q.vol, far: q.far, aa: q.aa, contact: q.contact });
 const SKEY = 'elemental-legends-settings-v1';
-const DEF = { lang: 'auto', art: 'anim', nick: '', mage: 'fire', view: 'third', cinema: true, mblur: true, sens: 1, fov: 78, shake: 1, bob: 1, invertY: false, difficulty: 'normal', quality: 'auto', dynres: true, master: .8, sfx: .9, music: .7, numbers: true, subtitles: true, tips: true, keys: {} };
+const DEF = { lang: 'auto', art: 'anim', flame: 'auto', nick: '', mage: 'fire', view: 'third', cinema: true, mblur: true, sens: 1, fov: 78, shake: 1, bob: 1, invertY: false, difficulty: 'normal', quality: 'auto', dynres: true, master: .8, sfx: .9, music: .7, numbers: true, subtitles: true, tips: true, keys: {} };
 const TEST = /[?&]test/.test(location.search), Q = new URLSearchParams(location.search);
 
 class Game {
@@ -115,7 +115,11 @@ class Game {
 
   // ---- rules -----------------------------------------------------------
   gainXp(n) { if (this.arena || this.mission?.def.trial && this.prog.level >= MAX_LEVEL) return; n = Math.round(n); if (n <= 0) return; this.stats.xp += n; this.prog.addXp(n); this.ui.xp(n); }
-  onLevelUp(l, un) { this.player.hp = this.prog.maxHp; this.player.en = this.prog.maxEn; this.audio.play('levelup', null, 1); this.ui.levelUp(l, un); const P = this.player.pos, F = this.fx; F.ring(P.clone().add(V(0, .3, 0)), 9, 0xffe0a0, 1, .16); for (let i = 0; i < 60 * F.k; i++) { const a = rand(TAU), r = rand(.8, 2.4); F.p.emit(P.x + Math.cos(a) * r, P.y + rand(.4), P.z + Math.sin(a) * r, -Math.sin(a) * 1.4, rand(1.5, 5), Math.cos(a) * 1.4, rand(.8, 1.8), .06, .02, T.GLOW, [6, 4.4, 1.8, 1], [2, 1, .2, 0]); } this.prog.save(); }
+  /** The day the flame turns blue: a pillar of cold light, once in a lifetime. */
+  checkBlue() {
+    if (!this.prog.blue || this.prog.azure) return; this.prog.azure = true; this.prog.save(); const me = this; if (this.state !== 'play' || this.arena) return; this.scripts.run((function* () { yield 1.6; const P = me.player, F = me.fx, h = HUE.on; HUE.on = 1; F.explosion(P.center(), 2.4, 'fire'); F.ring(P.pos.clone().add(V(0, .3, 0)), 16, 0xff7a22, 1.2, .2); F.shock(P.center(), 16, 3, .7); me.spells.add((dt, e) => { for (let i = 0; i < 6; i++) { const a = rand(TAU), r = rand(.7, 1.8); F.p.emit(P.pos.x + Math.cos(a) * r, P.pos.y + rand(.6), P.pos.z + Math.sin(a) * r, -Math.sin(a) * 4, rand(5, 13), Math.cos(a) * 4, rand(.5, .9), .5, 1.4, T.LICK, PAL.fire.hot, PAL.fire.mid0, -2, 1, 1); } F.light(P.center(), PAL.fire.light, 30, 22, .2); return e.t < 2.4; }); HUE.on = h; me.shake(.8); me.slow = Math.max(me.slow, .5); me.audio.play('explode', null, 1); me.audio.play('levelup', null, 1); me.ui.toast('The Blue Flame', 'Your fire has reached its purest form'); })(), 'azure');
+  }
+  onLevelUp(l, un) { this.checkBlue(); this.player.hp = this.prog.maxHp; this.player.en = this.prog.maxEn; this.audio.play('levelup', null, 1); this.ui.levelUp(l, un); const P = this.player.pos, F = this.fx; F.ring(P.clone().add(V(0, .3, 0)), 9, 0xffe0a0, 1, .16); for (let i = 0; i < 60 * F.k; i++) { const a = rand(TAU), r = rand(.8, 2.4); F.p.emit(P.x + Math.cos(a) * r, P.y + rand(.4), P.z + Math.sin(a) * r, -Math.sin(a) * 1.4, rand(1.5, 5), Math.cos(a) * 1.4, rand(.8, 1.8), .06, .02, T.GLOW, [6, 4.4, 1.8, 1], [2, 1, .2, 0]); } this.prog.save(); }
   onKill(e) { this.stats.kills++; if (e.boss) { this.gainXp(this.mission.def.xp * .16); return; } const m = this.mission; if (!m) return; const per = m.def.trial ? this.prog.level * 5 + 12 : m.def.xp * .0011; this.gainXp(e.D.xp * per * (m.def.trial ? .1 : 1)); if (this.trial && !this.trial.task) { this.trial.score += e.D.xp * 2; m.sub(`Wave ${this.trial.wave}   Score ${this.trial.score}`); } this.motes(e.center(V()), e.elite ? 7 : 3, e.el || 'fire'); if (e.elite) this.hitstop(.09); this.ui.kill(); }
   /** Essence drawn from the fallen restores a little health and energy. */
   motes(p, n, el) { const P = this.player, F = this.fx; for (let i = 0; i < n; i++) { const q = p.clone(), v = V(rand(-4, 4), rand(2, 6), rand(-4, 4)), C = PAL[el]; this.spells.add((dt, e) => { if (e.t > .5) { const d = V().subVectors(P.eye, q).add(V(0, -.5, 0)); const l = d.length(); if (l < .9 || e.t > 6) { P.en = Math.min(this.prog.maxEn, P.en + 5); P.heal(this.prog.maxHp * .012); this.audio.play('ui_hover', null, .5); return false; } v.lerp(d.multiplyScalar(Math.min(26, 7 + e.t * 9) / l), 1 - Math.exp(-dt * 7)); } else v.y -= 6 * dt; q.addScaledVector(v, dt); for (let j = 0; j < 2; j++) F.p.emit(q.x - v.x * dt * j * .5, q.y - v.y * dt * j * .5, q.z - v.z * dt * j * .5, 0, 0, 0, .28, .13, .02, T.GLOW, C.hot, C.cool); }); } }

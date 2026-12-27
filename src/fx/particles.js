@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { NOISE, ATMOS_PARS, atmosUniforms, G } from '../core/shaderlib.js';
 import { LAYER } from '../core/pipeline.js';
+import { HUE } from '../core/util.js';
 
 export const T = { GLOW: 0, SMOKE: 1, SMOKE2: 2, FLAME: 3, FLAME2: 4, STREAK: 5, DROP: 6, SPLASH: 7, ROCK: 8, LEAF: 9, SHARD: 10, RING: 11, WISP: 12, FLARE: 13, DUST: 14, RUNE: 15, BLAST: 16, LICK: 17, PUFF: 18, BURST: 19 };
 /** Fluid-simulation footage (assets/flip.jpg): four clips of 8x8 frames. r heat (square root), g cover, b light. */
@@ -82,7 +83,9 @@ export class Particles {
   emit(x, y, z, vx, vy, vz, life, s0, s1, tile, c0, c1, g = 0, drag = 0, add = 1, turb = 0, stretch = 0, delay = 0) {
     const i = this.head; this.head = (i + 1) % this.max; const d = this.data, k = i * S;
     d[k] = x; d[k + 1] = y; d[k + 2] = z; d[k + 3] = G.uTime.value + delay; d[k + 4] = vx; d[k + 5] = vy; d[k + 6] = vz; d[k + 7] = life; d[k + 8] = s0; d[k + 9] = s1; d[k + 10] = tile + Math.round(stretch * 20) * 100; d[k + 11] = Math.random();
-    d[k + 12] = c0[0]; d[k + 13] = c0[1]; d[k + 14] = c0[2]; d[k + 15] = c0[3]; d[k + 16] = c1[0]; d[k + 17] = c1[1]; d[k + 18] = c1[2]; d[k + 19] = c1[3]; d[k + 20] = g; d[k + 21] = drag; d[k + 22] = add; d[k + 23] = turb;
+    d[k + 12] = c0[0]; d[k + 13] = c0[1]; d[k + 14] = c0[2]; d[k + 15] = c0[3]; d[k + 16] = c1[0]; d[k + 17] = c1[1]; d[k + 18] = c1[2]; d[k + 19] = c1[3];
+    if (HUE.on && c0[0] > .9 && c0[0] > c0[2] * 2) { d[k + 12] = c0[2] * .2 + c0[0] * .004; d[k + 13] = c0[1] * .56 + c0[0] * .03; d[k + 14] = c0[0] * .8; d[k + 16] = c1[2] * .2 + c1[0] * .004; d[k + 17] = c1[1] * .56 + c1[0] * .03; d[k + 18] = c1[0] * .8; }
+    d[k + 20] = g; d[k + 21] = drag; d[k + 22] = add; d[k + 23] = turb;
     if (i < this.lo) this.lo = i; if (i > this.hi) this.hi = i;
   }
   /** Ranges accumulate until three.js uploads (and clears) them, so several updates may share one draw. */
