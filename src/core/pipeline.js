@@ -98,7 +98,7 @@ void main(){vec2 c=vUv-.5;vec3 di=texture2D(tDist,vUv).xyz;di.xy/=max(1.,length(
  if(any(isnan(col))||any(isinf(col)))col=vec3(0.);col+=texture2D(tBloom,uv).rgb*uBloom;
  col+=texture2D(tRays,uv).r*uSunC;
  if(uUnder>0.)col=mix(col,col*vec3(.35,.75,.9)+vec3(.0,.05,.08),uUnder);
- col*=uExp*uTint*mix(1.,clamp(pow(.42/max(texture2D(tLum,vec2(.5)).x,.01),.55),.7,1.32),uAdapt);col=film(col);
+ col*=uExp*uTint*mix(1.,clamp(pow(.42/max(texture2D(tLum,vec2(.5)).x,.01),.55),.8,1.5),uAdapt);col=film(col);
  col=pow(col,vec3(1./2.2));
  col=col*uGain+uLift*.35*(1.-col);
  float l=dot(col,vec3(.299,.587,.114));col+=vec3(-.010,.002,.014)*(1.-l)*(1.-l)*smoothstep(0.,.10,l);col*=mix(vec3(1.),vec3(1.025,1.,.955),smoothstep(.25,.9,l));col=mix(vec3(l),col,uSat*(1.-uLow*.75));col=(col-.5)*uCon+.5;

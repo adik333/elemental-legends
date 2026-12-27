@@ -6,11 +6,11 @@ import { V, clamp, lerp, damp, rand, pick, smooth, TAU } from '../core/util.js';
 
 const EV = {
   comet: { el: 'fire', name: 'The Great Comet', text: 'Fire burns with the strength of a hundred suns', col: '#ff7a24', pow: 2.5, size: 1.35, cheap: .4,
-    sky: { zenith: 0x4a1f6e, horizon: 0xf08a4a, cloudLit: 0xffc890, cloudDark: 0x8a3a5e, sunCol: 0xffc894, fogTint: 0xf0c8c0, cov: .40, stars: .5, amb: 0xe8b0c0, ground: 0x6a4040, storm: 0, rainbow: 0, sunGlow: .38 }, sun: .98, amb: 1.0, fog: .7, exp: 1 },
+    sky: { zenith: 0x64349a, horizon: 0xf89c5c, cloudLit: 0xffc890, cloudDark: 0x8a3a5e, sunCol: 0xffc894, fogTint: 0xf0c8c0, cov: .40, stars: .5, amb: 0xe8b0c0, ground: 0x6a4040, storm: 0, rainbow: 0, sunGlow: .38 }, sun: 1.08, amb: 1.4, fog: .7, exp: 1.2 },
   moon: { el: 'water', name: 'The Full Moon', text: 'Every drop of water answers. Blood itself obeys', col: '#6fd0ff', pow: 2.4, size: 1, cheap: .4,
-    sky: { zenith: 0x0a2272, horizon: 0x2f7ccc, cloudLit: 0x9cc8f4, cloudDark: 0x28509c, sunCol: 0xa8cdf8, fogTint: 0xb0d0f4, cov: .32, stars: 1.2, amb: 0x7ab4ff, ground: 0x2c4468, storm: 0, rainbow: 0, sunGlow: .26 }, sun: .70, amb: 1.12, fog: .62, exp: 1.02 },
+    sky: { zenith: 0x061a5e, horizon: 0x2464b0, cloudLit: 0x4c78b8, cloudDark: 0x1c3c78, sunCol: 0xc4e0ff, fogTint: 0xb8d8fa, cov: .16, stars: 1.4, amb: 0xa4c8ff, ground: 0x4a6690, storm: 0, rainbow: 0, sunGlow: .12 }, sun: 1.2, amb: 3.1, fog: .55, exp: 1 },
   storm: { el: 'storm', name: 'The Thunderstorm', text: 'Lightning runs through every breath of air', col: '#a98cff', pow: 2.2, size: .8, cheap: .45,
-    sky: { zenith: 0x4c5c98, horizon: 0xb0bce6, cloudLit: 0xd4d8f6, cloudDark: 0x6a70a4, sunCol: 0xc4ccff, fogTint: 0xd0d6f4, cov: .86, stars: 0, amb: 0xa8b4e8, ground: 0x4a4c64, storm: 2.4, rainbow: 0 }, sun: .72, amb: 1.3, fog: 1.2, exp: 1.1 },
+    sky: { zenith: 0x4c5c98, horizon: 0xb0bce6, cloudLit: 0xd4d8f6, cloudDark: 0x6a70a4, sunCol: 0xc4ccff, fogTint: 0xd0d6f4, cov: .86, stars: 0, amb: 0xa8b4e8, ground: 0x4a4c64, storm: 2.4, rainbow: 0 }, sun: .8, amb: 1.4, fog: 1.1, exp: 1.2 },
 };
 export { EV as EVENTS };
 const COLS = ['zenith', 'horizon', 'cloudLit', 'cloudDark', 'sunCol', 'fogTint', 'amb', 'ground'], NUM = ['cov', 'stars', 'storm', 'rainbow', 'sunGlow'];
