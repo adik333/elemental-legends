@@ -4,14 +4,14 @@ import { V, rand, pick, clamp, TAU, ease } from '../core/util.js';
 import { PAL, T } from '../fx/fx.js';
 import { SkyShip } from './ships.js';
 import { sparring, SPAR } from '../enemies/masters.js';
-import { MASTERS } from '../enemies/person.js';
+import { MASTERS, LIAN } from '../enemies/person.js';
 
 const Y = 'Ysolde', INF = 1e9;
 const sky = (g, k, now) => { g.celest.next = INF; g.celest.start(k, INF, { now, hold: true }); };
 const flyFree = g => { const P = g.player; P.freeFly = true; P.en = g.prog.maxEn; if (!P.flying) { P.pos.y += 1; P.toggleFly(); } };
 const flyEnd = g => { const P = g.player; P.freeFly = false; };
 /** Friendly masters who fight beside the hero. */
-const allies = (g, list, x, z, y) => list.map((el, i) => g.enemies.spawn(SPAR[el][1], x + (i - (list.length - 1) / 2) * 3, z, { team: 0, tag: 'ally', y, name: SPAR[el][0], person: MASTERS[el], skill: .8, hpK: 5, fly: true, powK: 1, master: true }));
+const allies = (g, list, x, z, y) => list.map((el, i) => g.enemies.spawn(SPAR[el][1], x + (i - (list.length - 1) / 2) * 3, z, { team: 0, tag: 'ally', y, name: SPAR[el][0], person: el === 'air' ? LIAN : MASTERS[el], skill: .8, hpK: 5, fly: true, powK: 1, master: true }));
 const dismiss = g => { for (const e of g.enemies.allies) e.remove(); g.enemies.allies = []; };
 /** A tall mast that drinks lightning. */
 function mast(M, g, L, x, z) {

@@ -15,6 +15,7 @@ import { MORE, MORE_LORE, TASKS as OLD, task as mk } from './missions2.js';
 import { WINGS, WING_LORE } from './missions3.js';
 import { HUNTS } from './hunts.js';
 import { LEVELS } from '../world/levels.js';
+import { weave, recap, title, teaser, party } from './saga.js';
 export const TASKS = [...HUNTS, ...OLD];
 export const task = key => mk(TASKS.find(q => q.key === key));
 const JADE = { mid: [.9, 3.2, .4, 1], cool: [.05, .5, .06, 0], light: 0x9cf06a };
@@ -24,7 +25,7 @@ export class Mission {
   constructor(game, def, stage = 0) { this.g = game; this.def = def; this.i = stage; this.npcs = []; this.blazes = []; this.burns = []; this.events = []; this.marks = []; this.t = 0; this.rew = new Set(); this.prompt = null; this.talkQ = 0; }
   get L() { return this.g.level; }
   begin() { const S = this.def.stages; for (let i = 0; i < this.i; i++) S[i].done?.(this, this.g, this.L); this.g.scripts.run(this._main(), 'mission'); }
-  *_main() { const S = this.def.stages, g = this.g; while (this.i < S.length) { const s = S[this.i]; if (s.cp || s.at) this.checkpoint(); yield* s.run(this, g, this.L); s.done?.(this, g, this.L); if (this.i > (this.top ?? -1)) { this.top = this.i; this.reward(s.xp ?? .05); } this.i++; this.saveAt(); } g.completeMission(); }
+  *_main() { const S = this.def.stages, g = this.g; while (this.i < S.length) { const s = S[this.i]; if (s.cp || s.at) this.checkpoint(); if (this.i === 0 && !this.retry) { yield* recap(this, g); title(this, g); } party(this, g, s.team); if (s.pre && this.from !== this.i) yield* s.pre(this, g, this.L); yield* s.run(this, g, this.L); s.done?.(this, g, this.L); if (this.i > (this.top ?? -1)) { this.top = this.i; this.reward(s.xp ?? .05); } if (s.post) yield* s.post(this, g, this.L); this.i++; this.saveAt(); } party(this, g, null); if (!this.def.trial) yield* teaser(this, g); g.completeMission(); }
   checkpoint() { const g = this.g; g.player.flasks = 3; g.ui.flasks(3); g.player.heal(g.prog.maxHp * .5); this.saveAt(); if (this.i) g.ui.saved(); }
   saveAt() { const g = this.g; if (this.def.trial) return; g.prog.at = this.i < this.def.stages.length ? { m: this.def.id, s: this.i } : null; g.prog.save(); }
   place() { const c = this.def.stages[this.i].at?.(this.L) || this.def.stages[this.i].cp || this.def.stages[0].cp || this.L.def.start; this.g.player.spawn(c[0], c[1], c[2] || 0, c[3] ?? null); }
@@ -64,7 +65,7 @@ export class Mission {
   cage(x, z, n = 2) { const L = this.L, y = L.h(x, z), bars = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; bars.push(limbGeo([V(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5), V(Math.cos(a) * 1.55, 1.2, Math.sin(a) * 1.55), V(Math.cos(a) * 1.1, 2.5, Math.sin(a) * 1.1)], [.07, .06, .06], 5)); } for (const h of [.4, 1.7]) bars.push(xf(new THREE.TorusGeometry(1.54 - (h > 1 ? .1 : 0), .06, 5, 26), 0, h, 0, Math.PI / 2)); bars.push(xf(new THREE.TorusGeometry(1.1, .08, 5, 22), 0, 2.5, 0, Math.PI / 2)); const folk = Array.from({ length: n }, (_, i) => this.npc('folk', x + (i - (n - 1) / 2) * .9, z, { crouch: true, i: i + (x | 0) & 15 })); const st = { free: false }; const m = new THREE.Mesh(merge(bars), L.mat('woodDark')); this.prop(m, x, y, z, 1.7, 2, () => { st.free = true; this.g.audio.play('relic', V(x, y, z), .8); folk.forEach((f, i) => { f.crouch = false; const a = rand(TAU); f.walk(x + Math.cos(a) * 3.4, z + Math.sin(a) * 3.4, 2.6); }); }, { solid: true, kind: 'cage' }); st.folk = folk; return st; }
   *openGate(G, cine = true) { const g = this.g, me = this; if (G.open) return; G.open = true; const run = function* () { g.audio.play('gate', V(G.x, G.y, G.z), 1.3); yield* over(2.4, t => { G.mesh.position.y = G.y + G.h / 2 + t * (G.h - .4); if (Math.random() < .5) g.fx.dust(V(G.x + rand(-3, 3), G.y, G.z), 2, 1, 2); g.shake(.012); }, ease.io); G.col.off = true; }; if (cine) { const s = Math.sign(g.player.pos.z - G.z) || 1; yield* g.cine.play((function* () { g.scripts.run(run(), 'mission'); yield* g.cine.shot(2.7, { p: [V(G.x - 3, G.y + 2.4, G.z + s * 13), V(G.x + 1, G.y + 2, G.z + s * 10)], l: [V(G.x, G.y + 3.5, G.z)], fov: [56, 50] }); })()); } else yield* run(); }
   snapGate(G) { if (!G || G.open) return; G.open = true; G.mesh.position.y = G.y + G.h / 2 + G.h - .4; G.col.off = true; }
-  *boss(id, x, z, at, o) { const g = this.g, b = this.b = g.enemies.add(new (BOSSES[id] || RIVALS[id] || DRAKES[id])(g, g.enemies, x, z, o)); g.bossMusic = true; g.player.spawn(...at); this.obj(`Defeat ${b.name}`); this.way = null; yield* g.cine.play(b.intro(g.cine)); g.player.spawn(...at); b.begin(); yield () => b.dead; g.ui.boss(null); g.bossMusic = false; g.scripts.stop('dlg'); g.player.inv = 99; yield* g.cine.play(b.defeat(g.cine), { avoid: b.D.id !== 'aurelion' }); g.player.inv = 1; g.enemies.boss = null; }
+  *boss(id, x, z, at, o) { party(this, this.g, null); const g = this.g, b = this.b = g.enemies.add(new (BOSSES[id] || RIVALS[id] || DRAKES[id])(g, g.enemies, x, z, o)); g.bossMusic = true; g.player.spawn(...at); this.obj(`Defeat ${b.name}`); this.way = null; yield* g.cine.play(b.intro(g.cine)); g.player.spawn(...at); b.begin(); yield () => b.dead || b.yielded; g.ui.boss(null); g.bossMusic = false; g.scripts.stop('dlg'); g.player.inv = 99; yield* g.cine.play(b.defeat(g.cine), { avoid: b.D.id !== 'aurelion' }); g.player.inv = 1; g.enemies.boss = null; }
   onCast(id, el) { this.lastCast = id; (this.casts ||= {})[id] = (this.casts[id] || 0) + 1; } onFly() { this.flew = true; }
 }
 
@@ -157,7 +158,7 @@ const M6 = { id: 6, lv: 18, xp: 11000, stages: [
     yield* M.boss('aurelion', 0, -43, [0, 16, 0, 10.4]); g.prog.granted = null; } },
 ] };
 
-export const MISSIONS = [M1, M2, M3, M4, M5, M6, ...MORE, ...WINGS];
+export const MISSIONS = weave([M1, M2, M3, M4, M5, M6, ...MORE, ...WINGS]);
 /** What menus show for a mission: its own name and place, or those of the realm it happens in. */
 export const about = d => { const map = d.map ?? d.id, L = LEVELS[map - 1]; return { id: d.id, map, name: d.name || L.name, place: d.place || L.place || '', blurb: d.blurb, lv: d.lv }; };
 /** Written fragments hidden in each realm: [x, z, title, text]. */

@@ -94,6 +94,8 @@ const RX = [
   [/^No earth beneath the (.+)$/, () => 'Под ногами нет земли'], [/^Defeat (.+)$/, (m, a) => `Победи: ${t(a)}`], [/^Something broke: (.*)$/s, (m, a) => `Что-то сломалось: ${a}`], [/^Could not start: (.*)$/s, (m, a) => `Не удалось запустить: ${a}`],
 ];
 Object.assign(RU, RU2, RU3, RU4); RX.unshift(...RX2(s => t(s)), ...RX3(s => t(s)), ...RX4(s => t(s)));
+/** Lines that carry their own translation, such as the script of the series. */
+export const teach = o => { Object.assign(RU, o); };
 const cache = new Map();
 /** Text that had no translation, for the checks. */
 export const missing = new Set();
