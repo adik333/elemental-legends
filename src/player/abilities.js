@@ -6,6 +6,7 @@ import { PAL, T } from '../fx/fx.js';
 import { G } from '../core/shaderlib.js';
 import { Tube, waterMat, windMat, angle } from './spells.js';
 import { ARTS } from './arts.js';
+import { TERRA } from './terra.js';
 import { LEAD } from './style.js';
 import { V, rand, clamp, lerp, ease, TAU, damp, pick, over } from '../core/util.js';
 
@@ -22,7 +23,7 @@ export class Abilities {
   thirdOf(q) { return q !== this.g.player || q.third > .5; }
   /** Size and reach granted by comet, full moon or storm. */
   z(el) { return this.g.celest ? this.g.celest.size(el, this.p) : 1; }
-  pow(el) { const base = this.p.powK ?? (1 + .085 * (this.pr.level - 1)) * (1 + this.pr.v(el)); return base * (BAL[el] || 1) * (this.g.celest ? this.g.celest.power(el, this.p) : 1) * (this.p.overdrive > 0 ? 1.25 : 1); }
+  pow(el) { const base = this.p.powK ?? (1 + .085 * (this.pr.level - 1)) * (1 + this.pr.v(el)); return base * (BAL[el] || 1) * this._pve(el) * (this.g.celest ? this.g.celest.power(el, this.p) : 1) * (this.p.overdrive > 0 ? 1.25 : 1); }
   hit(e, el, dmg, dir, o = {}) { if (this.p.ghost) return 0; const r = e.damage({ dmg: dmg * this.pow(el) * rand(.92, 1.08), el, dir: dir?.clone?.() || V(), player: this.local, by: this.p, ...o, ...(el === 'storm' && o.stunT && this.pr.v('heart') ? { stunT: o.stunT * 1.5 } : null) }); if (el === 'water' && this.pr.v('leech') && r) this.p.heal(r * this.pr.v('leech')); return r; }
   boom(c, R, o, skip) { return this.g.aoe(c, R, { by: this.p, player: this.local, ...o }, skip); }
   after(t, fn) { return this.S.add((dt, e) => { if (e.t >= t) { fn(); return false; } }); }
@@ -43,7 +44,7 @@ export class Abilities {
   spend(id, k = 1) { const a = ABILITIES[id]; this.p.en -= a.cost * k * (this.g.celest?.cheap(a.el, this.p) ?? 1); this.p.enWait = .55; this.cd[id] = a.cd * (id === 'dash' ? 1 - this.pr.v('dashCd') : 1) * (this.g.arena ? .8 : 1); if (this.local) this.g.stats.casts++; }
   cancel() { if (this.hold) { const id = this.hold; this.H.stop(this.holdClip); this.p.body?.relax?.(); this.hold = null; this['end_' + id]?.(); this.p.onCast?.(id, this.charge, 2); } this.held?.removeFromParent(); this.held = null; if (this.globe) this.globe.visible = false; if (this.vshell) this.vshell.visible = false; this.p.shieldUp = false; if (this.shieldM) this.shieldM.visible = false; this.charge = 0; for (const k of ['beam', 'shield', 'charge', 'grip']) this.loop(k, null, 0); }
   select(el) { if (this.p.el === el) return; if (this.local && this.g.arena && !this.g.arena.mayUse(el)) return; if (this.p.avail?.[el] === false) return this.deny(this.why[el] || 'This power still sleeps', el); this.cancel(); this.p.el = el; this.H.setElement(el); if (this.local) { this.g.audio.play('select_' + el); this.g.ui.element(el); } this.p.castGlow = 1; }
-  tickCd(dt) { const r = dt * (1 + this.pr.v('cdr')) * (this.p.overdrive > 0 ? 2 : 1) * (this.p.surgeT > 0 ? 1.7 : 1); for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] -= r; this.busy -= dt; this.p.castGlow = damp(this.p.castGlow, this.hold ? .5 + this.charge * .8 : 0, 5, dt); this._surge(dt); }
+  tickCd(dt) { const r = dt * (1 + this.pr.v('cdr')) * (this.p.overdrive > 0 ? 2 : 1) * (this.p.surgeT > 0 ? 1.7 : 1); for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] -= r; if (this.wallCd > 0) this.wallCd -= r; this.busy -= dt; this.p.castGlow = damp(this.p.castGlow, this.hold ? .5 + this.charge * .8 : 0, 5, dt); this._surge(dt); }
   /** The player's own hands. */
   update(dt) {
     const p = this.p, I = this.g.input; this.sense(dt); this.tickCd(dt); if (p.dead || p.locked) { if (this.hold) this.cancel(); return; } if (p.mount) return p.mount.arts(dt);
@@ -136,5 +137,5 @@ export class Abilities {
     this.after(1.52, () => { if (slow) g.timeScale = 1; const t = this.aim(60).p.clone(); t.y = g.level.ground(t.x, t.z, t.y + 1, 3).h; g.cataclysm(t, 22, this.p.powK ? 160 * this.p.powK : 420 * (1 + .085 * (this.pr.level - 1)) * (1 + (this.pr.v('fire') + this.pr.v('water') + this.pr.v('earth') + this.pr.v('air')) / 4), this.p); p.overdrive = 8; if (this.local) g.ui.hint('Overdrive: all power surging'); });
   }
 }
-Object.assign(Abilities.prototype, ARTS);
+Object.assign(Abilities.prototype, ARTS, TERRA);
 function crescent() { const P = [], U = [], I = [], n = 24; for (let i = 0; i <= n; i++) { const a = lerp(-1.15, 1.15, i / n), k = Math.cos(a / 1.15 * 1.57); for (const [r, v] of [[1.35, 1], [1.35 - .55 * k, 0]]) { P.push(Math.sin(a) * r, 0, Math.cos(a) * r - .9); U.push(i / n, v); } if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
