@@ -160,7 +160,7 @@ const M6 = { id: 6, lv: 18, xp: 11000, stages: [
 
 export const MISSIONS = weave([M1, M2, M3, M4, M5, M6, ...MORE, ...WINGS]);
 /** What menus show for a mission: its own name and place, or those of the realm it happens in. */
-export const about = d => { const map = d.map ?? d.id, L = LEVELS[map - 1]; return { id: d.id, map, name: d.name || L.name, place: d.place || L.place || '', blurb: d.blurb, lv: d.lv }; };
+export const about = d => { const map = d.map ?? d.id, L = LEVELS[map - 1]; return { id: d.id, map, name: d.ep?.title || d.name || L.name, ep: d.ep, place: d.place || L.place || '', blurb: d.blurb, lv: d.lv }; };
 /** Written fragments hidden in each realm: [x, z, title, text]. */
 export const LORE = { ...MORE_LORE, ...WING_LORE,
   1: [[9, 133, 'Carved on the kneeling statue', 'We asked for four gifts and were given one keeper. We did not ask what it cost the keeper.'], [-66, 10, 'Scratched beneath the moss', 'The roots came up on the third night. They were looking for something to hold.']],

@@ -106,7 +106,7 @@ export class Hero {
     const own = 1 - mw, ak = this.acro.arms * (1 - this.heldK) * (1 - this.down) * own;
     // torso and head follow the aim
     const lv = 1 - Math.max(this.flyK, this.swimK) * .5, cast = clip || P.abil.hold || hold > 0; this.tw = damp(this.tw || 0, (cast ? tw : tw * .35) * ak * (1 - this.stK), 12, dt); const tp = cast && !fly && !swim ? pt * .55 : 0; this.tp = damp(this.tp || 0, tp, 12, dt); if (Math.abs(this.tw) + Math.abs(this.tp) > .01) { R._twist('Spine', -this.tp * .5, this.tw * .45 * lv, 0); R._twist('Spine2', -this.tp * .5, this.tw * .45 * lv, 0); }
-    R._twist('Head', clamp(-pt * .5 - this.pitch * .55 + this.tp * .3, -1, .6), clamp(tw - this.tw * .9, -.8, .8) * .7 * own * (1 - this.stK), 0);
+    R._twist('Head', clamp(-pt * .5 - this.pitch * (.55 + .28 * this.flyK) + this.tp * .3, -1.12, .6), clamp(tw - this.tw * .9, -.8, .8) * .7 * own * (1 - this.stK), 0);
     { const b = Math.sin(t * 1.7 + this.stT) * .014 * (1 - this.flyK); R._twist('Spine1', -b, 0, 0); }
     // hands trace the first-person clip, so each ability has its own body language
     const q = this._q ||= new THREE.Quaternion(), S0 = this._s0 ||= V(), T0 = this._t0 ||= V(), E = this._e ||= V(), D = this._d ||= V(), Hd = this._h ||= V(), iq = this._iq ||= new THREE.Quaternion(), cq = this._cq ||= new THREE.Quaternion(), eu = this._eu ||= new THREE.Euler(0, 0, 0, 'YXZ'); R.root.getWorldQuaternion(iq).invert(); cq.setFromEuler(eu.set(pt * .85, P.yaw, 0)); B.Neck.getWorldPosition(Hd); Hd.y += .1;

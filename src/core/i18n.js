@@ -2,6 +2,7 @@
 import { RU2, RX2 } from './ru2.js';
 import { RU3, RX3 } from './ru3.js';
 import { RU4, RX4 } from './ru4.js';
+import { RU5 } from './ru5.js';
 const pl = (n, one, few, many) => { n = Math.abs(+n); const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a > 1 && a < 5 && (b < 12 || b > 14) ? few : many; };
 const RU = {
   // elements, keys, compass
@@ -93,7 +94,7 @@ const RX = [
   [/^Look where you want to go\. (.+) climbs, (.+) goes faster, (.+) bursts ahead, (\S+) lands or takes off\.(?: (\S+) calls the comet, the moon or the storm\.)?$/, (m, a, b, c, d, n) => `Смотри туда, куда хочешь лететь. ${t(a)} — выше, ${t(b)} — быстрее, ${t(c)} — рывок вперёд, ${t(d)} — посадка и взлёт.${n ? ` ${t(n)} зовёт комету, луну или грозу.` : ''}`],
   [/^No earth beneath the (.+)$/, () => 'Под ногами нет земли'], [/^Defeat (.+)$/, (m, a) => `Победи: ${t(a)}`], [/^Something broke: (.*)$/s, (m, a) => `Что-то сломалось: ${a}`], [/^Could not start: (.*)$/s, (m, a) => `Не удалось запустить: ${a}`],
 ];
-Object.assign(RU, RU2, RU3, RU4); RX.unshift(...RX2(s => t(s)), ...RX3(s => t(s)), ...RX4(s => t(s)));
+Object.assign(RU, RU2, RU3, RU4, RU5); RX.unshift(...RX2(s => t(s)), ...RX3(s => t(s)), ...RX4(s => t(s)));
 /** Lines that carry their own translation, such as the script of the series. */
 export const teach = o => { Object.assign(RU, o); };
 const cache = new Map();
