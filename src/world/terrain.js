@@ -17,16 +17,19 @@ export class Terrain {
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) h[j * (N + 1) + i] = def.height(i * CELL - HALF, j * CELL - HALF);
     this.group = new THREE.Group(); this.scarData = new Uint8Array(SCAR * SCAR * 4);
     this.scar = new THREE.DataTexture(this.scarData, SCAR, SCAR); this.scar.magFilter = this.scar.minFilter = THREE.LinearFilter; this.scar.needsUpdate = true; this.scarDirty = false; this.scarT = 0;
+    // beyond the detailed ground: the wide country, on a grid twice as coarse whose lines meet the first one
+    if (def.wide) { const c = CELL * 2, n = 222, H = n * c / 2, w = this.w = { c, n, H, h: new Float32Array((n + 1) * (n + 1)) }; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = i * c - H, z = j * c - H; w.h[j * (n + 1) + i] = Math.abs(x) < HALF && Math.abs(z) < HALF ? h[Math.round((z + HALF) / CELL) * (N + 1) + Math.round((x + HALF) / CELL)] : def.height(x, z); } }
     this._mesh(); this._grass(quality);
   }
   height(x, z) {
     const HALF = this.half, CELL = this.cell, u = (x + HALF) / CELL, v = (z + HALF) / CELL;
-    if (u < 0 || v < 0 || u >= N || v >= N) return this.def.height(x, z);
+    if (u < 0 || v < 0 || u >= N || v >= N) return this.w ? this._far(x, z) : this.def.height(x, z);
     const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * (N + 1) + i, h = this.h;
     // match the triangle split used by the mesh so feet never float
     return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + N + 1] - h[k]) * b
       : h[k + N + 2] + (h[k + N + 1] - h[k + N + 2]) * (1 - a) + (h[k + 1] - h[k + N + 2]) * (1 - b);
   }
+  _far(x, z) { const { c, n, H, h } = this.w, u = (x + H) / c, v = (z + H) / c; if (u < 0 || v < 0 || u >= n || v >= n) return this.def.height(x, z); const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * (n + 1) + i; return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + n + 1] - h[k]) * b : h[k + n + 2] + (h[k + n + 1] - h[k + n + 2]) * (1 - a) + (h[k + 1] - h[k + n + 2]) * (1 - b); }
   normal(x, z, out) { const e = .9; return out.set(this.height(x - e, z) - this.height(x + e, z), 2 * e, this.height(x, z - e) - this.height(x, z + e)).normalize(); }
   _splat(x, z, h) {
     const e = 1.2, H = this.def.height, sl = Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e);
@@ -81,10 +84,17 @@ export class Terrain {
     m.customProgramCacheKey = () => 'ground' + this.size;
     const inner = new THREE.Mesh(this._grid(N, HALF, (x, z, i, j) => this.h[j * (N + 1) + i], (x, z, h) => this._splat(x, z, h)), m);
     inner.receiveShadow = true; inner.castShadow = true;
-    const R = 900, on = 200, outer = new THREE.Mesh(this._grid(on, R, (x, z) => { const e = Math.max(Math.abs(x), Math.abs(z)); return this.def.height(x, z) - (e < HALF - 2 ? 14 : 0); }, (x, z, h) => this._splat(x, z, h)), m);
+    const R = 900, on = 200, outer = new THREE.Mesh(this._grid(on, R, (x, z) => { const e = Math.max(Math.abs(x), Math.abs(z)); return this.def.height(x, z) - (e < (this.w ? this.w.H - 10 : HALF - 2) ? 14 : 0); }, (x, z, h) => this._splat(x, z, h)), m);
     // the ground is drawn in tiles, so whatever lies outside the view costs nothing
     this.inner = inner; const T = 6, st = N / T, g = inner.geometry, ix = g.index.array; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, tiles = []; for (let b = 0; b < T; b++) for (let a = 0; a < T; a++) { const x0 = Math.round(a * st), x1 = Math.round((a + 1) * st), z0 = Math.round(b * st), z1 = Math.round((b + 1) * st), I = new Uint32Array((x1 - x0) * (z1 - z0) * 6); let o = 0, lo = 1e9, hi = -1e9; for (let j = z0; j < z1; j++) { const s = (j * N + x0) * 6; I.set(ix.subarray(s, s + (x1 - x0) * 6), o); o += (x1 - x0) * 6; for (let i = x0; i <= x1; i++) { const h = this.h[j * (N + 1) + i]; if (h < lo) lo = h; if (h > hi) hi = h; } } const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(I, 1)); const C = this.cell, cx = (x0 + x1) / 2 * C - HALF, cz = (z0 + z1) / 2 * C - HALF, r = Math.hypot((x1 - x0) * C / 2, (z1 - z0) * C / 2, (hi - lo) / 2 + 3); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, (lo + hi) / 2, cz), r); const m2 = new THREE.Mesh(q, m); m2.receiveShadow = m2.castShadow = true; tiles.push(m2); }
+    if (this.w) tiles.push(...this._wide(m));
     this.group.add(...tiles, outer); this.group.matrixAutoUpdate = false;
+  }
+  /** The wide country in tiles, without the part the detailed ground covers. */
+  _wide(m) {
+    const { c, n, H, h } = this.w, S = n + 1, P = new Float32Array(S * S * 3), Q = this.w.sp = new Float32Array(S * S * 4), Nn = this.w.nr = new Float32Array(S * S * 3), HALF = this.half, at = (i, j) => h[Math.min(n, Math.max(0, j)) * S + Math.min(n, Math.max(0, i))];
+    for (let j = 0, p = 0; j <= n; j++) for (let i = 0; i <= n; i++, p++) { const x = i * c - H, z = j * c - H, e = Math.max(Math.abs(x), Math.abs(z)), dx = (at(i + 1, j) - at(i - 1, j)) / (2 * c), dz = (at(i, j + 1) - at(i, j - 1)) / (2 * c), l = Math.hypot(dx, 1, dz); P[p * 3] = x; P[p * 3 + 1] = h[p] - (e < HALF - 1 ? e < HALF - c * 1.5 ? 14 : .12 : 0); P[p * 3 + 2] = z; Nn[p * 3] = -dx / l; Nn[p * 3 + 1] = 1 / l; Nn[p * 3 + 2] = -dz / l; if (e > HALF - c * 2.5) Q.set(this.def.splat(x, z, h[p], Math.hypot(dx, dz) * 1.12), p * 4); }
+    const at3 = (a, s) => new THREE.BufferAttribute(a, s), pos = at3(P, 3), sp = at3(Q, 4), nr = at3(Nn, 3), T = 6, st = n / T, out = []; for (let b = 0; b < T; b++) for (let a = 0; a < T; a++) { const I = []; let lo = 1e9, hi = -1e9; for (let j = b * st; j < (b + 1) * st; j++) for (let i = a * st; i < (a + 1) * st; i++) { const e = Math.max(Math.abs((i + .5) * c - H), Math.abs((j + .5) * c - H)); if (e < HALF - c * 2) continue; const k = j * S + i, d = k + S; I.push(k, d, k + 1, k + 1, d, d + 1); lo = Math.min(lo, h[k]); hi = Math.max(hi, h[k]); } if (!I.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setAttribute('splat', sp); g.setAttribute('normal', nr); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); const w = st * c, X = a * w - H + w / 2, Z = b * w - H + w / 2; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(X, (lo + hi) / 2, Z), Math.hypot(w * .72, (hi - lo) / 2 + 8)); const q = new THREE.Mesh(g, m); q.receiveShadow = true; q.castShadow = true; q.matrixAutoUpdate = false; out.push(q); } return out;
   }
   /** Paint a reaction into the ground. ch: 0 burn, 1 frost, 2 crack, 3 trample. */
   paint(x, z, r, ch, amt = 1) {
@@ -100,10 +110,11 @@ export class Terrain {
     const cfg = this.def.grass; if (!cfg || q.grass <= 0) return; const HALF = this.half, CELL = this.cell, SIZE = this.size;
     const data = new Float32Array((N + 1) ** 2 * 4), pos = this.inner.geometry.attributes.splat, nor = this.inner.geometry.attributes.normal;
     for (let k = 0; k < (N + 1) ** 2; k++) { const x = (k % (N + 1)) * CELL - HALF, z = (k / (N + 1) | 0) * CELL - HALF, water = this.def.water !== undefined && this.h[k] < this.def.water + .35 ? 0 : 1; data.set([this.h[k], clamp((pos.getX(k) - .35) * 2) * water * (cfg.mask ? cfg.mask(x, z) : 1), nor.getX(k), nor.getZ(k)], k * 4); }
-    const tex = new THREE.DataTexture(data, N + 1, N + 1, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
+    let NN = N, F = this, D = data; if (this.w) { const w = this.w, n = NN = w.n * 2, S = n + 1, S2 = w.n + 1, o = (n - N) / 2; D = new Float32Array(S * S * 4); F = { half: w.H, cell: CELL, size: SIZE }; for (let j = 0, k = 0; j <= n; j++) for (let i = 0; i <= n; i++, k++) { const a = i - o, b = j - o; if (a >= 0 && b >= 0 && a <= N && b <= N) { const q = (b * (N + 1) + a) * 4; D[k * 4] = data[q]; D[k * 4 + 1] = data[q + 1]; D[k * 4 + 2] = data[q + 2]; D[k * 4 + 3] = data[q + 3]; continue; } const x = i * CELL - w.H, z = j * CELL - w.H, q = Math.min(w.n, Math.round(j / 2)) * S2 + Math.min(w.n, Math.round(i / 2)), y = i === n || j === n ? w.h[q] : this._far(x, z), r = Math.hypot(x, z); D[k * 4] = y; D[k * 4 + 1] = r > 345 || this.def.water !== undefined && y < this.def.water + .35 ? 0 : clamp((w.sp[q * 4] - .35) * 2) * (cfg.mask ? cfg.mask(x, z) : 1); D[k * 4 + 2] = w.nr[q * 3]; D[k * 4 + 3] = w.nr[q * 3 + 2]; } }
+    const tex = new THREE.DataTexture(D, NN + 1, NN + 1, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
     const c = x => nat(x); this.gu = { tHm: { value: tex }, tScar: { value: this.scar }, uTime: G.uTime, uCam: { value: new THREE.Vector3() }, uFw: { value: new THREE.Vector2() }, uWind: G.uWind, uCA: { value: c(cfg.base) }, uCB: { value: c(cfg.tip) }, uCD: { value: c(cfg.dry) }, uGH: { value: cfg.h || .7 }, uSunDir: G.uSunDir, uSunCol: G.uSunCol, uRift: { value: this.def.rift ? 1 : 0 } };
-    const R1 = 26 + 12 * q.grass, a2c = q.msaa > 0, add = o => { const m = plantRing(this, N, { a2c, ...o }); if (m) { this.group.add(m); this.grass = m; } };
-    const R0 = 13 + 4 * q.grass; this.group.add(this.grass = bladeRing(this, N, { count: Math.round(8200 * q.grass), R: R0, blades: 13 }));
+    const R1 = 26 + 12 * q.grass, a2c = q.msaa > 0, add = o => { const m = plantRing(F, NN, { a2c, ...o }); if (m) { this.group.add(m); this.grass = m; } };
+    const R0 = 13 + 4 * q.grass; this.group.add(this.grass = bladeRing(F, NN, { count: Math.round(8200 * q.grass), R: R0, blades: 13 }));
     add({ count: Math.round(15000 * q.grass), R: R1, inner: R0, quads: 2, wide: 1.8 }); if (q.grass >= .5) add({ count: Math.round(13000 * q.grass), R: 60 + 40 * q.grass, inner: R1, quads: 2, size: 1.2, wide: 3, jit: 2.2 });
     if (this.def.flowers) add({ count: Math.round(2600 * q.grass), R: 20 + 14 * q.grass, quads: 2, jit: .5, flowers: this.def.flowers });
   }

@@ -58,9 +58,9 @@ export const xpFor = l => Math.round(90 + 46 * l + 13 * l * l);
 const KEY = 'elemental-legends-save-v1';
 export class Progression {
   constructor(game) { this.game = game; this.reset(); }
-  reset() { this.level = 1; this.xp = 0; this.points = 0; this.ranks = {}; this.done = []; this.relics = []; this.best = {}; this.lore = []; this.at = null; this.azure = false; this.found = false; this.cache = {}; }
-  get maxHp() { return 100 + (this.level - 1) * 11 + this.v('hp') + this.relics.length * 6; }
-  get maxEn() { return 100 + (this.level - 1) * 5 + this.relics.length * 3; }
+  reset() { this.level = 1; this.xp = 0; this.points = 0; this.ranks = {}; this.done = []; this.relics = []; this.best = {}; this.lore = []; this.wild = []; this.at = null; this.azure = false; this.found = false; this.cache = {}; }
+  get maxHp() { return 100 + (this.level - 1) * 11 + this.v('hp') + this.relics.length * 6 + (this.wild?.length || 0) * 3; }
+  get maxEn() { return 100 + (this.level - 1) * 5 + this.relics.length * 3 + (this.wild?.length || 0) * 1.5; }
   /** Summed bonus for a stat across learned skills. */
   v(stat) { if (this.cache[stat] !== undefined) return this.cache[stat]; let s = 0; for (const k of SKILLS) if (this.ranks[k.id] && k.fx[stat]) s += k.fx[stat] * this.ranks[k.id]; return this.cache[stat] = s; }
   /** Mastery of fire: every fire skill learned to the end, or the last level reached. The flame turns blue. */
@@ -70,7 +70,7 @@ export class Progression {
   learn(s) { if (!this.canLearn(s)) return false; this.ranks[s.id] = (this.ranks[s.id] || 0) + 1; this.points--; this.cache = {}; this.save(); return true; }
   respec() { for (const k in this.ranks) this.points += this.ranks[k]; this.ranks = {}; this.cache = {}; this.save(); }
   addXp(n) { if (this.level >= MAX_LEVEL) return; this.xp += Math.round(n); while (this.level < MAX_LEVEL && this.xp >= xpFor(this.level)) { this.xp -= xpFor(this.level); this.level++; this.points++; this.game.onLevelUp(this.level, Object.entries(ABILITIES).filter(([, a]) => a.lvl === this.level)); } if (this.level >= MAX_LEVEL) this.xp = 0; }
-  save() { try { localStorage.setItem(KEY, JSON.stringify({ level: this.level, xp: this.xp, points: this.points, ranks: this.ranks, done: this.done, relics: this.relics, best: this.best, lore: this.lore, at: this.at, azure: this.azure })); } catch { /* private mode */ } }
+  save() { try { localStorage.setItem(KEY, JSON.stringify({ level: this.level, xp: this.xp, points: this.points, ranks: this.ranks, done: this.done, relics: this.relics, best: this.best, lore: this.lore, wild: this.wild, at: this.at, azure: this.azure })); } catch { /* private mode */ } }
   load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { Object.assign(this, d); this.cache = {}; this.found = true; return true; } } catch { /* corrupt or unavailable */ } return false; }
   /** Level 20 with every mission, skill and ability. The player's own journey is set aside first. */
   unlockAll() { try { if (!localStorage.getItem(KEY + '-own')) { this.save(); localStorage.setItem(KEY + '-own', localStorage.getItem(KEY)); } } catch { /* private mode */ } this.level = MAX_LEVEL; this.xp = this.points = 0; this.ranks = Object.fromEntries(SKILLS.map(s => [s.id, s.max])); this.done = Array.from({ length: 18 }, (_, i) => i + 1); this.at = null; this.cache = {}; this.save(); }

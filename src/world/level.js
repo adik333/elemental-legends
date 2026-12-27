@@ -104,7 +104,7 @@ export class Level {
   }
   inst(geo, mat, mats4, shadow = true) { const m = new THREE.InstancedMesh(geo, mat, mats4.length); mats4.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = shadow; m.receiveShadow = true; m.computeBoundingSphere(); this.group.add(m); return m; }
   /** place(kind, count, region fn) -> positions; mask returns 0..1 probability */
-  scatter(count, mask, R = 180, minD = 0) { const out = []; let tries = 0; while (out.length < count && tries++ < count * 30) { const x = this.r.range(-R, R), z = this.r.range(-R, R); if (this.r() > mask(x, z)) continue; if (minD && out.some(p => Math.hypot(p[0] - x, p[1] - z) < minD)) continue; out.push([x, z]); } return out; }
+  scatter(count, mask, R = 180, minD = 0) { const out = []; let tries = 0; while (out.length < count && tries++ < count * 30) { const x = this.r.range(-R, R), z = this.r.range(-R, R); if (this.r() > mask(x, z) || this.def.site?.(x, z)) continue; if (minD && out.some(p => Math.hypot(p[0] - x, p[1] - z) < minD)) continue; out.push([x, z]); } return out; }
   trees(kind, pts, tint = 0x9ab060, scale = [.85, 1.25], variants = 3) {
     const byV = Array.from({ length: variants }, () => []), v = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     pts.forEach(([x, z, sc], i) => { const k = sc ?? this.r.range(...scale), y = this.h(x, z) - .15; byV[i % variants].push(new THREE.Matrix4().compose(v.set(x, y, z), q.setFromAxisAngle(up, this.r() * TAU), s.set(k, k, k))); this.cyl(x, z, { ancient: 1.25, broad: .4, pine: .45, dead: .35, bamboo: .9, palm: .3 }[kind] * k, y - 1, y + 9 * k, 'wood'); });

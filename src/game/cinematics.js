@@ -11,7 +11,7 @@ export class Cine {
   *play(gen, o = {}) { this.begin(o); yield* gen; yield* this.end(o); }
   begin(o = {}) { const g = this.g; this.avoid = !!o.avoid; this.active = this.freeze = true; this.canSkip = o.skip !== false; this.ff = false; g.player.abil.cancel(); g.player.stopFly(); g.player.vel.set(0, 0, 0); this.pos.copy(g.camera.position); this.look.copy(g.player.eye).add(g.player.dir); this.fov = g.camera.fov; this.roll = 0; g.timeScale = 1; g.ui.cine(true, this.canSkip); g.input.poll(0); }
   *end(o = {}) { const g = this.g; if (!o.cut) { g.ui.fade(1, .25); yield .28; } this.active = this.freeze = this.ff = false; g.timeScale = 1; g.ui.cine(false); g.ui.subtitle(null); g.ui.fade(0, .5); g.player.inv = 1.2; g.input.endFrame(); }
-  abort() { this.active = this.freeze = this.ff = false; this.g.timeScale = 1; this.g.ui.cine(false); this.g.ui.subtitle(null); this.g.ui.fade(0, .1); }
+  abort() { this.g.ui?.story?.(false); this.active = this.freeze = this.ff = false; this.g.timeScale = 1; this.g.ui.cine(false); this.g.ui.subtitle(null); this.g.ui.fade(0, .1); }
   skip() { if (this.active && this.canSkip && !this.ff) { this.ff = true; this.g.ui.fade(1, .12); } }
   /** p, l: arrays of points (or functions returning points) for position and look-at. */
   *shot(dur, { p, l, fov, e = ease.io, fn, roll }) {

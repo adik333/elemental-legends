@@ -9,17 +9,16 @@ import { triMat } from './textures.js';
 import { capital } from './capital.js';
 import { rift } from './rift.js';
 import { spine } from './spine.js';
+import { rim, widen } from './outland.js';
 
 const D = Math.hypot;
-/** Mountain ring that closes the horizon. */
-const rim = (x, z, r0, r1, h, s) => { const d = D(x, z); return smooth(r0, r1, d) * h * (.35 + .9 * ridged(x * .011, z * .011, 5, s)) * (d > 420 ? lerp(1, .55, smooth(420, 850, d)) : 1); };
 const flat = (h, x, z, cx, cz, r, y, soft = 12) => lerp(y, h, smooth(r, r + soft, D(x - cx, z - cz)));
 const alongPath = (h, x, z, pts, w, soft = 5) => { let b = 1e9, y = h; for (let i = 0; i < pts.length - 1; i++) { const [d, t] = segDist(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]); if (d < b) { b = d; y = lerp(pts[i][2], pts[i + 1][2], t * t * (3 - 2 * t)); } } return lerp(y, h, smooth(w, w + soft, b)); };
 const natural = (dirtAt, sandY = -99) => (x, z, h, sl) => { const n = fbm(x * .05, z * .05, 3, 3), rock = smooth(.62, 1.05, sl + (n - .5) * .4), sand = smooth(sandY + 1.3, sandY + .4, h) * (1 - rock); let dirt = clamp(dirtAt(x, z) + smooth(.62, .74, n) * .6) * (1 - rock) * (1 - sand); return [Math.max(0, 1 - rock - dirt - sand), dirt, rock, sand]; };
 
 // ---- 1. Whispering Vale -------------------------------------------------
 const P1 = [[0, 146, 5], [-6, 118, 5], [-20, 96, 5.4], [-12, 70, 3], [0, 52, 1.6], [6, 30, 3], [-30, 22, 5], [-56, 14, 6.4], [-40, -16, 8], [-12, -38, 11], [0, -62, 9], [0, -95, 8]];
-const RIV = [[190, 46], [92, 50], [58, 54], [20, 44], [-30, 52], [-80, 66], [-200, 60]];
+const RIV = [[360, 20], [190, 46], [92, 50], [58, 54], [20, 44], [-30, 52], [-80, 66], [-200, 60], [-360, 96]];
 const vale = {
   id: 1, name: 'The Awakening', style: 'vale', path: P1, pathD: (x, z) => polyDist(x, z, P1), arenaFree: (x, z) => D(x, z + 95) > 31, flowers: [0xffffff, 0xffd83a, 0xff78b4, 0x8f8bff, 0xff5a48], place: 'Whispering Vale', seed: 11, radius: 172, water: 0, waves: .05, flow: [-.35, .05], layers: ['grass', 'dirt', 'rock', 'sand'], start: [0, 146, 0], music: 'forest',
   waterCol: { deep: 0x0a6a9a, shallow: 0x48d0c0, abs: [.38, .09, .07] }, grass: { base: 0x2f7a1c, tip: 0x8fd838, dry: 0xe2ee72, h: .56, flower: .03, flowerCol: 0xfff0c8, mask: (x, z) => smooth(2.2, 4.5, polyDist(x, z, P1)) },
@@ -187,4 +186,4 @@ const crown = {
     L.rocks(L.scatter(150, (x, z) => D(x, z) > 80 && polyDist(x, z, P6) > 6 ? 1 : 0, 178), 'rockDark', [.6, 4]); L.rocks(L.scatter(60, (x, z) => D(x, z) > 78 && polyDist(x, z, P6) > 6 ? 1 : 0, 150), 'lavaRock', [.6, 3]); L.trees('broad', L.scatter(30, (x, z) => z > 70 && polyDist(x, z, P6) > 7 && L.h(x, z) < 30 && L.h(x, z) > 4 ? 1 : 0, 170, 7), 0xffa0d0, [.8, 1.2]); for (const [x, z] of [[-6, 140], [5, 92], [-5, 90]]) K.breakable(L, x, z, 'urn'); K.pool(L, 13, L.h(13, 100) + .25, 100, 2.6); K.relic(L, -22, 120, '6a'); K.relic(L, 24, 24, '6b', 10.4); K.relic(L, 16, 150, '6c'); L.arena = { x: 0, z: 0, r: 31, y: 10.35 };
   },
 };
-export const LEVELS = [vale, village, temple, flooded, fortress, crown, capital, rift, spine];
+export const LEVELS = [vale, village, temple, flooded, fortress, crown, capital, rift, spine].map(widen);

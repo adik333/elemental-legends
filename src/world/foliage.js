@@ -48,7 +48,7 @@ export function plantRing(ter, N, o) {
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <emissivemap_fragment>', 'float bl=pow(max(dot(normalize(-vViewPosition),normalize((viewMatrix*vec4(uSunDir,0.)).xyz)),0.),4.);totalEmissiveRadiance+=gc*uSunCol*bl*vG.x*.6;if(vNt>.01)totalEmissiveRadiance+=vec3(.30,.07,.75)*vNt*pow(vG.x,3.)*step(.80,vG.y)*(1.-vG.z)*.6;');
   };
-  m.customProgramCacheKey = () => 'plant' + [R, o.inner, o.quads, o.size, o.wide, fl, ter.size].join(); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.receiveShadow = true; q.userData.noFar = true; return q;
+  m.customProgramCacheKey = () => 'plant' + [R, o.inner, o.quads, o.size, o.wide, fl, ter.size, ter.half].join(); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.receiveShadow = true; q.userData.noFar = true; return q;
 }
 /** Real blades close to the camera: tufts of thin, folded, drooping leaves. o: { count, R, blades } */
 export function bladeRing(ter, N, o) {
@@ -77,7 +77,7 @@ export function bladeRing(ter, N, o) {
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <emissivemap_fragment>', 'float bl=pow(max(dot(normalize(-vViewPosition),normalize((viewMatrix*vec4(uSunDir,0.)).xyz)),0.),4.);totalEmissiveRadiance+=gc*uSunCol*bl*vG.x*.7;if(vNt>.01)totalEmissiveRadiance+=vec3(.30,.07,.75)*vNt*pow(vG.x,3.)*step(.80,vG.y)*(1.-vG.z)*.6;');
   };
-  m.customProgramCacheKey = () => 'blade' + [R, o.blades, ter.size].join(); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.receiveShadow = true; q.userData.noFar = true; return q;
+  m.customProgramCacheKey = () => 'blade' + [R, o.blades, ter.size, ter.half].join(); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.receiveShadow = true; q.userData.noFar = true; return q;
 }
 /** Fern crowns: bent cards leaning outwards. Unit scale is about 1.3 m wide. */
 export function fernGeo() {
