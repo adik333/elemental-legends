@@ -6,6 +6,8 @@ import { int, cleanName, BOTS } from './words.js';
 import { Rift } from './rift.js';
 
 const TTL = 5000, SKIES = 5;
+/** While the map is being built a slow computer may say nothing for a long time: it is still with us. So the news of the battle goes out first, the building starts a moment later. */
+const LOADING = 26000;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export class Party {
@@ -23,7 +25,7 @@ export class Party {
   say(...e) { this.q.push([++this.qn, performance.now(), e]); }
 
   tick(raw) {
-    const now = performance.now(), gap = now - (this.at || now); this.at = now; if (gap > 1500) for (const r of this.who.values()) r.seen = now; this._hear(now); this._seat(raw, now); if (this.iHost) this._host(raw, now); const h = this.h; if (h) { const A = this.g.arena; if (h.ph > 0 && h.ph < 5 && (!A || A.id !== h.g) && this.skip !== h.g && this.seatOf(this.me) >= 0) { this.skip = h.g; new (h.c.z === 5 ? Rift : Arena)(this.g, this).enter(); } else if (A && (h.ph === 0 || A.id !== h.g)) A.leave(true); }
+    const now = performance.now(), gap = now - (this.at || now); this.at = now; if (gap > 1500) for (const r of this.who.values()) r.seen = now; this._hear(now); this._seat(raw, now); if (this.iHost) this._host(raw, now); const h = this.h; if (h) { const A = this.g.arena; if (h.ph > 0 && h.ph < 5 && (!A || A.id !== h.g) && this.skip !== h.g && this.seatOf(this.me) >= 0) { if (!this.solo && this.toldG !== h.g) { this.toldG = h.g; this.goAt = now + 400; this._send(now); } else if (this.solo || now >= this.goAt) { this.skip = h.g; new (h.c.z === 5 ? Rift : Arena)(this.g, this).enter(); } } else if (A && (h.ph === 0 || A.id !== h.g)) A.leave(true); }
     this.sendT -= raw; if (this.sendT <= 0 && !this.solo) { this.sendT = this.g.arena ? 1 / 15 : .45; this._send(now); }
     if (this.solo) this.q.length = 0; if (!this.solo && (this.annT = (this.annT || 0) - raw) <= 0) { this.annT = 1; this.g.net.announce(this.iHost && h ? { c: this.code, n: this.name, k: this.people.length, m: h.c.z * 2, p: h.ph } : null); } this.g.ui.partyTick?.(raw);
   }
@@ -37,7 +39,7 @@ export class Party {
       r.h = this._readHost(d.h); if (r.h) this.maxE = Math.max(this.maxE, r.h.e); const Q = Array.isArray(d.q) ? d.q : []; const A = this.g.arena; if (r.last < 0) r.last = Q.length ? int(Q.at(-1)?.[0], 0, 1e9) : 0; else for (const e of Q) { const n = int(e?.[0], 0, 1e9); if (n > r.last) { r.last = n; try { A?.hear(r, e); } catch (x) { console.warn('bad event', x); } } }
       A?.state(r, d, T, now);
     }
-    for (const [id, r] of this.who) { r.live = here.has(id) && now - r.seen < TTL; if (!here.has(id)) this.who.delete(id); }
+    const wait = this.h?.ph === 1 ? LOADING : TTL; for (const [id, r] of this.who) { r.live = here.has(id) && now - r.seen < wait; if (!here.has(id)) this.who.delete(id); }
   }
   /** Other people's words are never trusted: every field is checked. */
   _readHost(h) {
