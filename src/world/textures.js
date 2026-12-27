@@ -86,7 +86,7 @@ export function triMat(opts) {
   const m = new THREE.MeshStandardMaterial({ color: o.color, metalness: o.metal, roughness: o.rough, vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide });
   const u = m.userData.u = {
     tA: { value: TEX[o.tex].a }, tN: { value: TEX[o.tex].n }, uS: { value: o.scale }, uB: { value: o.bump }, uMoss: { value: o.moss }, uMossC: { value: new THREE.Color(o.mossCol) },
-    uGlow: { value: new THREE.Color(o.glow ?? 0) }, uGlowK: { value: o.glow ? o.glowK : 0 }, uDis: { value: 0 }, uFrost: { value: 0 }, uHit: { value: 0 }, uTime: G.uTime, uPaint: { value: o.paint }, uRim: { value: o.rim ?? 0 }, uRimC: G.uHorizon,
+    uGlow: { value: new THREE.Color(o.glow ?? 0) }, uGlowK: { value: o.glow ? o.glowK : 0 }, uDis: { value: 0 }, uFrost: { value: 0 }, uHit: { value: 0 }, uTime: G.uTime, uToon: G.uToon, uPaint: { value: o.paint }, uRim: { value: o.rim ?? 0 }, uRimC: G.uHorizon,
   };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -104,17 +104,17 @@ export function triMat(opts) {
       #endif
       vO2V=normalMatrix*mm;vO2V/=max(length(vO2V[0]),1e-6);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vOP,vON;varying mat3 vO2V;uniform sampler2D tA,tN;uniform float uPaint,uS,uB,uMoss,uGlowK,uDis,uFrost,uHit,uTime,uRim;uniform vec3 uMossC,uGlow,uRimC;vec4 tnV;float tH;vec3 tD;float mossW;
+      varying vec3 vOP,vON;varying mat3 vO2V;uniform sampler2D tA,tN;uniform float uToon,uPaint,uS,uB,uMoss,uGlowK,uDis,uFrost,uHit,uTime,uRim;uniform vec3 uMossC,uGlow,uRimC;vec4 tnV;float tH;vec3 tD;float mossW;
       float hx3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
       float nx3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hx3(i),hx3(i+vec3(1,0,0)),f.x),mix(hx3(i+vec3(0,1,0)),hx3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hx3(i+vec3(0,0,1)),hx3(i+vec3(1,0,1)),f.x),mix(hx3(i+vec3(0,1,1)),hx3(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
       .replace('#include <map_fragment>', `
       vec3 wn=normalize(vON);vec3 w=pow(abs(wn),vec3(5.));w/=w.x+w.y+w.z;vec3 P=vOP*uS;bool tz=abs(wn.x)>abs(wn.z);vec2 pt=ROOF==1&&tz?P.zx:P.xz;
-      vec4 al=texture2D(tA,P.zy)*w.x+texture2D(tA,pt)*w.y+texture2D(tA,P.xy)*w.z;
+      float tb=uToon*1.3;vec4 al=texture2D(tA,P.zy,tb)*w.x+texture2D(tA,pt,tb)*w.y+texture2D(tA,P.xy,tb)*w.z;
       vec4 nx=texture2D(tN,P.zy),ny=texture2D(tN,pt),nz=texture2D(tN,P.xy);al.rgb=mix(al.rgb,textureLod(tA,vec2(.5),8.).rgb*1.04,uPaint);tnV=nx*w.x+ny*w.y+nz*w.z;tH=al.a;
       nx.xy=nx.xy*2.-1.;ny.xy=ny.xy*2.-1.;nz.xy=nz.xy*2.-1.;if(ROOF==1&&tz)ny.xy=ny.yx;tD=vec3(0.,nx.y,nx.x)*w.x+vec3(ny.x,0.,ny.y)*w.y+vec3(nz.xy,0.)*w.z;
       
       #if DETAIL_ON
-      {float dz=smoothstep(26.,4.,length(vViewPosition));if(dz>.01){vec3 Q=P*4.7+.37;vec4 e1=texture2D(tN,Q.zy),e2=texture2D(tN,Q.xz),e3=texture2D(tN,Q.xy);tD+=(vec3(0.,e1.y*2.-1.,e1.x*2.-1.)*w.x+vec3(e2.x*2.-1.,0.,e2.y*2.-1.)*w.y+vec3(e3.xy*2.-1.,0.)*w.z)*.30*dz;float da=e1.a*w.x+e2.a*w.y+e3.a*w.z;al.rgb*=mix(1.,.78+.27*da,dz);}}
+      {float dz=smoothstep(26.,4.,length(vViewPosition));if(dz>.01){vec3 Q=P*4.7+.37;vec4 e1=texture2D(tN,Q.zy),e2=texture2D(tN,Q.xz),e3=texture2D(tN,Q.xy);tD+=(vec3(0.,e1.y*2.-1.,e1.x*2.-1.)*w.x+vec3(e2.x*2.-1.,0.,e2.y*2.-1.)*w.y+vec3(e3.xy*2.-1.,0.)*w.z)*.30*dz;float da=e1.a*w.x+e2.a*w.y+e3.a*w.z;al.rgb*=mix(1.,.78+.27*da,dz*(1.-uToon));}}
       #endif
       float mac=nx3(vOP*uS*.23+7.);diffuseColor.rgb*=al.rgb*al.rgb*(.72+.56*mac);
       mossW=0.;if(uMoss>0.){mossW=smoothstep(.80,1.08,wn.y*.42+nx3(vOP*uS*1.7)*.62+nx3(vOP*uS*6.)*.22-(tH-.5)*.25)*uMoss;diffuseColor.rgb=mix(diffuseColor.rgb,uMossC*(.35+.9*tH)*(.7+.6*nx3(vOP*9.)),mossW);}
@@ -122,7 +122,7 @@ export function triMat(opts) {
       diffuseColor.rgb*=mix(1.,tnV.a,.55);
       if(uDis>0.){float dn=nx3(vOP*5.)*.7+tH*.3;if(dn<uDis)discard;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*tnV.b;roughnessFactor=mix(roughnessFactor,.95,mossW);roughnessFactor=mix(roughnessFactor,.18,uFrost);')
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+vO2V*tD*uB*.55*(1.-mossW*.6));')
+      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+vO2V*tD*uB*.55*(1.-mossW*.6)*(1.-uToon*.45));')
       .replace('#include <emissivemap_fragment>', `if(uGlowK>0.){float gk=smoothstep(.42,.12,tH)*(.65+.35*sin(uTime*2.+vOP.y*2.+vOP.x));totalEmissiveRadiance+=uGlow*gk*uGlowK*(1.-uFrost);}
       totalEmissiveRadiance+=vec3(1.,.85,.7)*uHit;if(uRim>0.){float rm=pow(1.-clamp(dot(normalize(vViewPosition),nonPerturbedNormal),0.,1.),3.5);totalEmissiveRadiance+=uRimC*rm*uRim*(.35+.65*clamp(normal.y*.5+.6,0.,1.));totalEmissiveRadiance+=(diffuseColor.rgb*.8+.012)*(uRimC*.5+.2*dot(uRimC,vec3(.33)))*uRim*(.45+.55*clamp(dot(normalize(vViewPosition),normal),0.,1.));}if(uDis>0.){float dn2=nx3(vOP*5.)*.7+tH*.3;totalEmissiveRadiance+=mix(uGlow,vec3(1.,.4,.1),.3)*smoothstep(uDis+.10,uDis,dn2)*7.;}`);
   };

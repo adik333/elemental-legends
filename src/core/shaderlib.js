@@ -4,7 +4,7 @@ const C = (r, g, b) => ({ value: new THREE.Color(r, g, b) });
 
 /** Global uniforms. Any material that spreads these stays in sync with the active level's atmosphere. */
 export const G = {
-  uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(.4, .5, .3).normalize() }, uSunCol: C(1, .8, .5),
+  uTime: { value: 0 }, uToon: { value: 0 }, uSunDir: { value: new THREE.Vector3(.4, .5, .3).normalize() }, uSunCol: C(1, .8, .5),
   uZenith: C(.1, .25, .6), uHorizon: C(.6, .7, .8), uCloudLit: C(1, .95, .9), uCloudDark: C(.35, .4, .5),
   uCloudCov: { value: .5 }, uStars: { value: 0 }, uFlash: { value: 0 }, uMoon: { value: 0 }, uComet: { value: 0 },
   uFogD: { value: .004 }, uFogY: { value: 0 }, uFogK: { value: .06 }, uFogTint: C(1, 1, 1),

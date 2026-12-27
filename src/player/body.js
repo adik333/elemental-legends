@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TEX } from '../world/textures.js';
 import { Humanoid } from '../enemies/rigs.js';
 import { HERO, CLOTH } from '../enemies/person.js';
+import { toonShade } from '../enemies/human.js';
 import { G } from '../core/shaderlib.js';
 import { PAL, T } from '../fx/fx.js';
 import { Jet } from '../fx/jet.js';
@@ -35,7 +36,7 @@ export class Hero {
         float au=max(hem,band*clamp(mo+.18,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.52,.16)*th,au);cM=au*.75;cR=mix(cR,.38,au);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=cM;')
         .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+vec3(cN,0.)*.35);')
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uC*uK*.25*smoothstep(.3,1.,1.-vQ.y);');
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uC*uK*.25*smoothstep(.3,1.,1.-vQ.y);'); toonShade(s);
     };
     const c = this.cape = new THREE.Mesh(g, m); c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; this.g.scene.add(c); this.cp = new Float32Array(GW * GH * 3); this.cq = new Float32Array(GW * GH * 3); this.capeInit = false;
   }

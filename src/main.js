@@ -41,7 +41,7 @@ export const QUALITY = {
 };
 const OPTS = q => ({ msaa: q.msaa, ao: q.ao, rays: q.rays, vol: q.vol, far: q.far, aa: q.aa, contact: q.contact });
 const SKEY = 'elemental-legends-settings-v1';
-const DEF = { lang: 'auto', nick: '', mage: 'fire', view: 'third', cinema: true, mblur: true, sens: 1, fov: 78, shake: 1, bob: 1, invertY: false, difficulty: 'normal', quality: 'auto', dynres: true, master: .8, sfx: .9, music: .7, numbers: true, subtitles: true, tips: true, keys: {} };
+const DEF = { lang: 'auto', art: 'anim', nick: '', mage: 'fire', view: 'third', cinema: true, mblur: true, sens: 1, fov: 78, shake: 1, bob: 1, invertY: false, difficulty: 'normal', quality: 'auto', dynres: true, master: .8, sfx: .9, music: .7, numbers: true, subtitles: true, tips: true, keys: {} };
 const TEST = /[?&]test/.test(location.search), Q = new URLSearchParams(location.search);
 
 class Game {
@@ -52,7 +52,7 @@ class Game {
   }
   _guess() { let r = ''; try { const gl = this.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); r = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { /* masked */ } if (/swiftshader|llvmpipe|software/i.test(r)) return 'low'; if (/RTX|Radeon RX|Apple M[1-9]|GTX 1[0-9]{3}|GTX 9[78]0|Arc/i.test(r)) return 'high'; return 'medium'; }
   saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(this.settings)); } catch { /* storage blocked */ } this.audio.volumes(); this.applySettings(); }
-  applySettings() { Object.assign(this.input.keys, DEFAULT_KEYS, this.settings.keys); if (this.state !== 'play') this.camera.fov = this.settings.fov; this.camera.updateProjectionMatrix(); this.ui.classes(); }
+  applySettings() { G.uToon.value = (this.pipeline.opts.toon = this.settings.art !== 'film') ? 1 : 0; Object.assign(this.input.keys, DEFAULT_KEYS, this.settings.keys); if (this.state !== 'play') this.camera.fov = this.settings.fov; this.camera.updateProjectionMatrix(); this.ui.classes(); }
   applyQuality(name) { this.settings.quality = name; const q = name === 'auto' ? this._guess() : name; this.qName = q; Object.assign(this.quality, QUALITY[q]); const p = this.pipeline; Object.assign(p.opts, OPTS(this.quality)); if (this.sky.cn !== this.quality.clouds) this.sky.setClouds(this.quality.clouds); p.scale = this.quality.scale; p.dirty = true; this.fx.k = this.quality.particles; this.fx.vol.setSteps(q); const s = this.sky.sun.shadow; if (s.mapSize.x !== this.quality.shadow) { s.mapSize.set(this.quality.shadow, this.quality.shadow); s.map?.dispose(); s.map = null; } this.resize(); this.saveSettings(); }
   async boot() {
     const step = (k, t) => new Promise(r => { this.ui.boot(k, t); TEST ? setTimeout(r, 0) : requestAnimationFrame(() => setTimeout(r, 0)); }); this.audio = new Audio(this.settings); setLang(Q.get('lang') || this.settings.lang); this.ui = new UI(this); await step(.08, 'Kindling the forge'); this.input = new Input(this.canvas); this.applySettings(); Object.assign(this.pipeline.opts, OPTS(this.quality)); this.pipeline.scale = this.quality.scale; this.resize();

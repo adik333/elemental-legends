@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { limbGeo, spikeGeo, rockGeo, crystalGeo, xf } from '../world/geo.js';
 import { G, NOISE } from '../core/shaderlib.js';
 import { V, clamp } from '../core/util.js';
+import { toonShade } from '../enemies/human.js';
 
 // limbs: 0 trunk, 1 head, 2/3 left thigh and shin, 4/5 right, 6/7 left arm, 8/9 right arm with the weapon
 const POSE = `attribute float aP;attribute vec3 aM;attribute vec4 iA;attribute vec4 iB;varying vec3 vM;varying vec4 vS;varying vec3 vO;
@@ -23,7 +24,7 @@ function soldier(glow) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vM;varying vec4 vS;varying vec3 vO;uniform vec3 uGl,uSunCol;${NOISE}`)
       .replace('#include <map_fragment>', '{float a=vn3(vO*9.),b=vn3(vO*34.);diffuseColor.rgb*=(.74+.34*a)*(.9+.2*b)*(.94+.12*vS.w);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.74,.92),vS.z*.75);if(vS.x>.45&&vn3(vO*7.)*.75+vn3(vO*19.)*.25<(vS.x-.45)*1.9)discard;}')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vM.y+(vn3(vO*21.)-.5)*.25,.12,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.x;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uGl*vM.z*(2.2+.6*sin(vS.w*40.+vO.y*3.))*(1.-vS.x)+vec3(1.,.8,.6)*vS.y*.7;{float r=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);totalEmissiveRadiance+=diffuseColor.rgb*r*uSunCol*.25;}if(vS.x>.45)totalEmissiveRadiance+=uGl*smoothstep(.12,0.,vn3(vO*7.)*.75+vn3(vO*19.)*.25-(vS.x-.45)*1.9)*5.;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uGl*vM.z*(2.2+.6*sin(vS.w*40.+vO.y*3.))*(1.-vS.x)+vec3(1.,.8,.6)*vS.y*.7;{float r=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);totalEmissiveRadiance+=diffuseColor.rgb*r*uSunCol*.25;}if(vS.x>.45)totalEmissiveRadiance+=uGl*smoothstep(.12,0.,vn3(vO*7.)*.75+vn3(vO*19.)*.25-(vS.x-.45)*1.9)*5.;'); toonShade(s);
   }; m.customProgramCacheKey = () => 'legion'; return m;
 }
 const depthMat = () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = s => { s.uniforms.uTime = G.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uTime;${POSE}`).replace('#include <begin_vertex>', 'vec3 transformed=vec3(position);vec3 nn=vec3(normal);vM=aM;vS=iA;vO=position;pose(transformed,nn);'); }; m.customProgramCacheKey = () => 'legiond'; return m; };

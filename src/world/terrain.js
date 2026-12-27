@@ -43,27 +43,27 @@ export class Terrain {
   _mesh() {
     const HALF = this.half;
     const L = this.def.layers.map(k => TEX[k]), glow = this.def.lavaGlow;
-    const u = this.u = { tScar: { value: this.scar }, uTime: G.uTime, uLava: { value: new THREE.Color(glow ?? 0) }, uWet: { value: this.def.wet || 0 }, uSnow: { value: this.def.snow || 0 }, uGB: { value: nat(this.def.grass?.base ?? 0) }, uGT: { value: nat(this.def.grass?.tip ?? 0) }, uGOn: { value: this.def.grass ? 1 : 0 }, uCap: { value: this.def.cap ?? 78 }, uS3: { value: this.def.scale3 || .17 }, uRk: { value: new THREE.Color(this.def.rockCol ?? 0xffffff) }, uRift: { value: this.def.rift ? 1 : 0 } };
+    const u = this.u = { uToon: G.uToon, tScar: { value: this.scar }, uTime: G.uTime, uLava: { value: new THREE.Color(glow ?? 0) }, uWet: { value: this.def.wet || 0 }, uSnow: { value: this.def.snow || 0 }, uGB: { value: nat(this.def.grass?.base ?? 0) }, uGT: { value: nat(this.def.grass?.tip ?? 0) }, uGOn: { value: this.def.grass ? 1 : 0 }, uCap: { value: this.def.cap ?? 78 }, uS3: { value: this.def.scale3 || .17 }, uRk: { value: new THREE.Color(this.def.rockCol ?? 0xffffff) }, uRift: { value: this.def.rift ? 1 : 0 } };
     L.forEach((t, i) => { u['a' + i] = { value: t.a }; u['n' + i] = { value: t.n }; });
     const m = this.mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat;varying vec4 vS;varying vec3 vW,vNw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=splat;vW=position;vNw=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec4 vS;varying vec3 vW,vNw;uniform sampler2D a0,a1,a2,a3,n0,n1,n2,n3,tScar;uniform float uTime,uWet,uSnow;uniform vec3 uLava,uGB,uGT;uniform float uGOn,uCap,uS3,uRift;uniform vec3 uRk;vec4 tn;vec3 tdw;float tH;vec4 scar;float vNight=0.;
+        varying vec4 vS;varying vec3 vW,vNw;uniform sampler2D a0,a1,a2,a3,n0,n1,n2,n3,tScar;uniform float uTime,uWet,uSnow;uniform vec3 uLava,uGB,uGT;uniform float uGOn,uCap,uS3,uRift;uniform vec3 uRk;uniform float uToon;vec4 tn;vec3 tdw;float tH;vec4 scar;float vNight=0.;
         ${NOISE}
-        void lay(sampler2D a,sampler2D n,vec2 uv,out vec4 c,out vec4 m){float k=vn(vW.xz*.045);c=mix(texture2D(a,uv),texture2D(a,uv.yx*.37+.3),smoothstep(.35,.65,k)*.75);m=mix(texture2D(n,uv),vec4(texture2D(n,uv.yx*.37+.3).yxzw),smoothstep(.35,.65,k)*.75);}`)
+        void lay(sampler2D a,sampler2D n,vec2 uv,out vec4 c,out vec4 m){float k=vn(vW.xz*.045);float tb=uToon*3.2;c=mix(texture2D(a,uv,tb),texture2D(a,uv.yx*.37+.3,tb),smoothstep(.35,.65,k)*.75);m=mix(texture2D(n,uv),vec4(texture2D(n,uv.yx*.37+.3).yxzw),smoothstep(.35,.65,k)*.75);}`)
         .replace('#include <map_fragment>', `
         scar=texture2D(tScar,vW.xz/${this.size.toFixed(1)}+.5);vec4 c0,c1,c2,c3,m0,m1,m2,m3;vec2 q=vW.xz;
-        lay(a0,n0,q*.26,c0,m0);lay(a1,n1,q*.21,c1,m1);if(uS3>.2){c3=texture2D(a3,q*uS3);m3=texture2D(n3,q*uS3);c3.rgb*=.86+.28*vn(q*.09);}else lay(a3,n3,q*.17,c3,m3);
+        lay(a0,n0,q*.26,c0,m0);lay(a1,n1,q*.21,c1,m1);if(uS3>.2){c3=texture2D(a3,q*uS3,uToon*1.2);m3=texture2D(n3,q*uS3);c3.rgb*=.86+.28*vn(q*.09);}else lay(a3,n3,q*.17,c3,m3);
         vec3 w3=pow(abs(normalize(vNw)),vec3(4.));w3/=w3.x+w3.y+w3.z;vec3 P=vW*.105;
-        c2=texture2D(a2,P.zy)*w3.x+texture2D(a2,P.xz)*w3.y+texture2D(a2,P.xy)*w3.z;vec4 rx=texture2D(n2,P.zy),ry=texture2D(n2,P.xz),rz=texture2D(n2,P.xy);m2=rx*w3.x+ry*w3.y+rz*w3.z;
-        vec4 c2b=texture2D(a2,P.zy*4.1)*w3.x+texture2D(a2,P.xz*4.1)*w3.y+texture2D(a2,P.xy*4.1)*w3.z;c2=mix(c2,c2b,.25);{float yy=vW.y+vn(vW.xz*.06)*5.+vn(vW.xz*.35)*.7;float st=vn(vec2(yy*.30,3.))*.7+vn(vec2(yy*1.1,9.))*.3;float ver=1.-w3.y;c2.rgb*=mix(vec3(1.),mix(vec3(.84,.86,.96),vec3(1.14,1.08,.98),smoothstep(.42,.58,st)),ver*.6);rx.xy+=vec2(0.,(st-.5)*.2)*ver;c2.rgb*=uRk;}
+        float rb=uToon*2.;c2=texture2D(a2,P.zy,rb)*w3.x+texture2D(a2,P.xz,rb)*w3.y+texture2D(a2,P.xy,rb)*w3.z;vec4 rx=texture2D(n2,P.zy),ry=texture2D(n2,P.xz),rz=texture2D(n2,P.xy);m2=rx*w3.x+ry*w3.y+rz*w3.z;
+        vec4 c2b=texture2D(a2,P.zy*4.1)*w3.x+texture2D(a2,P.xz*4.1)*w3.y+texture2D(a2,P.xy*4.1)*w3.z;c2=mix(c2,c2b,.25-.25*uToon);{float yy=vW.y+vn(vW.xz*.06)*5.+vn(vW.xz*.35)*.7;float st=vn(vec2(yy*.30,3.))*.7+vn(vec2(yy*1.1,9.))*.3;float ver=1.-w3.y;c2.rgb*=mix(vec3(1.),mix(vec3(.84,.86,.96),vec3(1.14,1.08,.98),smoothstep(.42,.58,st)),ver*.6);rx.xy+=vec2(0.,(st-.5)*.2)*ver;c2.rgb*=uRk;}
         vec4 w=vS;w=max(w+(vec4(c0.a,c1.a,c2.a,c3.a)-.5)*.7*step(.01,w),0.);float mx=max(max(w.x,w.y),max(w.z,w.w));w=max(w-mx+.22,0.);w/=w.x+w.y+w.z+w.w;
         vec4 cc=c0*w.x+c1*w.y+c2*w.z+c3*w.w;tn=m0*w.x+m1*w.y+m2*w.z+m3*w.w;tH=cc.a;
         vec2 nn=(m0.xy*2.-1.)*w.x+(m1.xy*2.-1.)*w.y+(m3.xy*2.-1.)*w.w;
         tdw=vec3(nn.x,0.,nn.y)+(vec3(0.,rx.y*2.-1.,rx.x*2.-1.)*w3.x+vec3(ry.x*2.-1.,0.,ry.y*2.-1.)*w3.y+vec3(rz.xy*2.-1.,0.)*w3.z)*w.z*1.25;
-        vec3 al=cc.rgb*cc.rgb*mix(1.,tn.a,.7);al*=.72+.56*vn(vW.xz*.021+3.);{float gw=w.x;float lm=dot(al,vec3(.3,.6,.1));al=mix(al,mix(uGB,uGT,.30+.5*vn(vW.xz*.16))*(.35+lm*4.)*mix(vec3(1.),vec3(.52,.74,.62),smoothstep(70.,210.,distance(vW,cameraPosition))),gw*uGOn*.6);}
+        vec3 al=cc.rgb*cc.rgb*mix(1.,tn.a,.7);al*=.72+.56*vn(vW.xz*.021+3.);if(uToon>.5){float ps=vn(vW.xz*vec2(.55,.9))*.6+vn(vW.xz*vec2(2.3,1.4)+9.)*.4;al*=.86+.26*smoothstep(.36,.60,ps);tdw*=.35;}{float gw=w.x;float lm=dot(al,vec3(.3,.6,.1));al=mix(al,mix(uGB,uGT,.30+.5*vn(vW.xz*.16))*(.35+lm*4.)*mix(vec3(1.),vec3(.52,.74,.62),smoothstep(70.,210.,distance(vW,cameraPosition))),gw*uGOn*.6);}
         {float cp=smoothstep(uCap,uCap+14.,vW.y+(vn(vW.xz*.05)-.5)*34.)*smoothstep(.30,.62,normalize(vNw).y+(tH-.5)*.25);al=mix(al,vec3(.80,.87,.97),cp);tdw*=1.-cp*.6;}
         if(uSnow>0.){float sn=smoothstep(-46.,-40.,vW.z+step(18.,vW.y)*200.)*smoothstep(.45,.8,normalize(vNw).y+(tH-.5)*.3)*uSnow;al=mix(al,vec3(.78,.85,.96),sn);tdw*=1.-sn*.6;}
         float bn=vn(vW.xz*3.)*.3+vn(vW.xz*9.)*.2;float burn=smoothstep(.2,.65,scar.r+bn*step(.02,scar.r)-.15);al=mix(al,vec3(.012,.010,.009)*(.6+tH),burn*.93);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 import { Rig } from './rigs.js';
+import { toonShade } from './human.js';
 import { rockGeo, spikeGeo, limbGeo, xf } from '../world/geo.js';
 import { G, NOISE } from '../core/shaderlib.js';
 import { PAL, T } from '../fx/fx.js';
@@ -106,7 +107,7 @@ function hideMat(B) {
       totalEmissiveRadiance+=vec3(1.,.85,.7)*uHit*.8+diffuseColor.rgb*rm*uSunCol*.18+uGlow*rm*rm*uRim;if(k<2){float ch=smoothstep(-2.5,3.,vB.z)*smoothstep(7.4,6.2,vB.z)*(k==1?1.:.35);totalEmissiveRadiance+=uGlow*wGap*(uSeam*(.35+.3*sin(uTime*1.4+vB.z*.8))+uHeat*ch*7.);if(k==1)totalEmissiveRadiance+=uGlow*uHeat*ch*.55;}
       if(k==3){float bk=max(dot(Vd,normalize((viewMatrix*vec4(uSunDir,0.)).xyz)),0.);totalEmissiveRadiance+=diffuseColor.rgb*uSunCol*wThin*(.10+.75*bk*bk);totalEmissiveRadiance+=uGlow*(1.-wThin)*uSeam*.35;}
       if(k==4)totalEmissiveRadiance+=uGlow*uHeat*.7;if(k==5){vec2 e=vec2(vB.z,vB.y);totalEmissiveRadiance+=diffuseColor.rgb*(2.4+uHeat*3.)*smoothstep(.2,.9,.5+.5*sin(vU.x*30.)*.2+.4);}
-      if(uDis>0.)totalEmissiveRadiance+=uGlow*smoothstep(uDis+.10,uDis,vn3(vB*1.6)*.7+vn3(vB*6.)*.3)*9.;}`);
+      if(uDis>0.)totalEmissiveRadiance+=uGlow*smoothstep(uDis+.10,uDis,vn3(vB*1.6)*.7+vn3(vB*6.)*.3)*9.;}`); toonShade(s);
   };
   m.customProgramCacheKey = () => 'dragonhide'; return m;
 }
