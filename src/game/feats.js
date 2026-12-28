@@ -28,7 +28,7 @@ const errand = (key, map, name, blurb, goal, a, b, o = {}) => ({ key, map, el: o
 
 /** One named master, one ring, the clock. */
 const master = (key, id, map, el, name, blurb, goal, x, z, at, o = {}) => ({ key, map, el, group: 'duels', name, blurb, goal, *run(M, g) {
-  g.enemyLevel = Math.max(1, g.prog.level); MOOD[o.mood]?.(g); const c = lap(g); let on = true; g.spells.add(() => { c.tick(); if (!on || g.player.dead) return false; M.sub(time(c.t)); }); const B = M.boss(id, x, z, at, o.o), f = B.next(); M.b.hp = M.b.maxHp *= thin(g) * (o.hpK || 1); M.b.mage.powK *= Math.min(.62, .16 + g.prog.level * .022); if (!f.done) { yield f.value; yield* B; } on = false; fast(g, goal, c.t); } });
+  g.enemyLevel = Math.max(1, g.prog.level); MOOD[o.mood]?.(g); const c = lap(g); let on = true; g.spells.add(() => { c.tick(); if (!on || g.player.dead) return false; M.sub(time(c.t)); }); const B = M.boss(id, x, z, at, o.o), f = B.next(); M.b.hp = M.b.maxHp *= thin(g) * (o.hpK || 1); if (!f.done) { yield f.value; yield* B; } on = false; fast(g, goal, c.t); } });
 
 const F1 = soar('v1', 1, 'Leaf on the Wind', 'Your first course on your own fire: over the river, round the falls and home before breakfast.', ['1:20', '0:56', '0:42'], [0, 30, 156], [[0, 18, 112], [34, 14, 70], [16, 12, 28], [-34, 16, 8], [-60, 22, -34], [-22, 28, -84], [32, 32, -112], [84, 30, -60], [98, 26, 12], [62, 22, 82], [0, 22, 126]]);
 const F2 = soar('v2', 2, 'Lantern Street', 'Between the roofs of Emberford, under the lanterns. The baker has asked you not to singe the bread.', ['1:10', '0:50', '0:37'], [0, 24, 150], [[0, 14, 104], [10, 11, 62], [0, 12, 24], [-34, 18, -6], [-70, 24, -40], [-30, 26, -92], [30, 24, -84], [72, 22, -40], [84, 20, 20], [46, 18, 66], [0, 20, 108]]);

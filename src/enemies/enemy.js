@@ -100,7 +100,7 @@ export class Enemy {
   /** Lost its way for too long: sink into shadow and return beside the player. */
   relocate(near = 9) { const g = this.g, P = g.player, L = g.level; this.stuck = 0; if (this.boss) return; for (let i = 0; i < 16; i++) { const a = rand(TAU), r = rand(near, near + 5), x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r, gr = L.ground(x, z, P.pos.y + 2, 1.5, .3); if (gr.h - P.pos.y > (P.swim ? 6 : 3) || P.pos.y - gr.h > 3 || L.water && gr.h < L.water.y - .5 && !this.D.swim || L.def.lava !== undefined && gr.h < L.def.lava + 1) continue; const q = V(x, gr.h, z), w = q.clone(); L.collide(w, this.rad + .3, this.h, .4); if (w.distanceTo(q) > .3 || !L.clear(V(x, gr.h + 1.4, z), P.eye)) continue; g.fx.smoke(this.center(), 16, 1.2, 2, [.05, .02, .08, .8], [.1, .05, .14, 0]); this.pos.copy(q); this.vel.set(0, 0, 0); this.steer.set(0, 0, 0); g.audio.play('portal', q, .7); g.fx.smoke(this.center(), 16, 1.2, 2, [.05, .02, .08, .8], [.1, .05, .14, 0]); g.fx.flash(this.center(), PAL.dark.light, 12, 8, .4); this.cool = Math.max(this.cool, .7); return true; } return false; }
   token() { if (this.tk) return true; const max = this.g.settings.difficulty === 'story' ? 2 : 3; if (this.m.tokens.size >= max) return false; this.m.tokens.add(this); return this.tk = true; }
-  release() { this.m.tokens.delete(this); this.tk = false; }
+  release() { this.m.casters.delete(this); /* a stopped script never reaches its `finally` */ this.m.tokens.delete(this); this.tk = false; }
 
   meleeBrain(dt, d, los) {
     const g = this.g, P = g.player, D = this.D; if (this.stuck > 4.5 && d > 7) { if (this.relocate()) return; } const reach = Math.abs(P.pos.y - this.pos.y) < 2.2 && !P.flying;
@@ -136,16 +136,16 @@ export class Enemy {
 
   rangedBrain(dt, d, los) {
     const P = this.g.player, D = this.D, g = this.g, [a, b] = D.keep; if (this.stuck > 4 && d > b && this.relocate(12)) return; if (d < a * .62 && D.blink && (this.bk = (this.bk || 0) - dt) <= 0) { this.bk = rand(4, 7); if (this.relocate(13)) return; }
-    if (this.cool <= 0 && los && d < b * 1.7 && this.m.casters < 3) { this.cool = rand(1.6, 3.2); return this.run(this.casting()); }
+    if (this.cool <= 0 && los && d < b * 1.7 && this.m.casters.size < 3) { this.cool = rand(1.6, 3.2); return this.run(this.casting()); }
     if (d > b || !los) this.go(P.pos, D.speed, dt); else if (d < a) { tmp.copy(this.pos).sub(P.pos).setY(0).normalize().multiplyScalar(6).add(this.pos); this.back = true; this.go(tmp.clone(), D.speed * .8, dt); return; } else { const s = Math.atan2(this.pos.x - P.pos.x, this.pos.z - P.pos.z) + this.side * .4; this.go(tmp.set(P.pos.x + Math.sin(s) * d, 0, P.pos.z + Math.cos(s) * d), D.speed * .5, dt); if (this.think <= 0) { this.think = rand(1.5, 3.5); this.side *= -1; } } this.back = false;
   }
   *casting() {
-    const g = this.g, P = g.player, el = this.D.ranged, C = PAL[el], F = g.fx, d = this.dist(), sp = Math.random(); this.m.casters++; try {
+    const g = this.g, P = g.player, el = this.D.ranged, C = PAL[el], F = g.fx, d = this.dist(), sp = Math.random(); this.m.casters.add(this); try {
       if (el === 'earth' && d < 9) { this.rig.play('cast', 1); this.say('attack'); F.telegraph(P.pos.x, P.pos.z, 2.6, .85); const p = P.pos.clone(); let t = 0; while (t < .85) { yield 0; t += g.dt; this.face(P.pos, g.dt, 4); } for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.spells.spike(p.x + Math.cos(a) * 1.4, p.z + Math.sin(a) * 1.4, 1.1, 0, { y: p.y }); } g.audio.play('spikes', p, .7); g.hurtPlayerAt(p, 2.7, this.D.dmg * 1.15 * this.dmgK, 'earth'); yield .7; return; }
       if (sp < .3 && el !== 'air' && d > 6) { // ground sigil that erupts beneath the player
         this.rig.play('summon', 1.25); this.say('attack'); let t = 0; while (t < .45) { yield 0; t += g.dt; this.charge(el, t / .9); } const pts = [P.pos.clone()], v = P.vel.clone().setY(0); pts.push(P.pos.clone().addScaledVector(v, .8), P.pos.clone().add(V(rand(-4, 4), 0, rand(-4, 4)))); for (const p of pts) { F.telegraph(p.x, p.z, 2.4, 1.05, C.c); this.m.blast(p, 2.4, 1.05, this.D.dmg * 1.2 * this.dmgK, el); yield .22; } yield .8; return; }
       this.rig.play('cast', 1); g.audio.play('charge_' + (el === 'fire' ? 'fire' : 'air'), this.pos, .4); let t = 0; while (t < .68) { yield 0; t += g.dt; this.face(P.pos, g.dt, 7); this.charge(el, t / .68); if (this.rig.orb) this.rig.orb.scale.setScalar(1 + t * 2); } if (this.rig.orb) this.rig.orb.scale.setScalar(1); this.say('attack', .8); const n = el === 'air' ? 3 : this.level > 6 && Math.random() < .5 ? 3 : 1; for (let i = 0; i < n; i++) { this.m.bolt(this, this.rig.tip(V()), el, { speed: el === 'earth' ? 22 : el === 'air' ? 30 : 21, dmg: this.D.dmg * (n > 1 ? .6 : 1), spread: n > 1 ? (i - (n - 1) / 2) * .13 : 0, lead: .8 }); if (n > 1) yield .1; } yield .4;
-    } finally { this.m.casters--; }
+    } finally { this.m.casters.delete(this); }
   }
   charge(el, k) { const p = this.rig.tip(V()), C = PAL[el], F = this.g.fx; F.light(p, C.light, 3 + 9 * k, 6, .2); for (let i = 0; i < 2; i++) { const d = V(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); F.p.emit(p.x + d.x * .9, p.y + d.y * .9, p.z + d.z * .9, -d.x * 3, -d.y * 3, -d.z * 3, .28, .12, .22, T.GLOW, C.mid, C.cool); } }
 
@@ -199,14 +199,14 @@ export class GolemElite extends Enemy {
 }
 
 export class Enemies {
-  constructor(game) { this.g = game; this.list = []; this.allies = []; this.tokens = new Set(); this.casters = 0; this.kills = 0; this.boss = null; }
+  constructor(game) { this.g = game; this.list = []; this.allies = []; this.tokens = new Set(); this.casters = new Set(); this.kills = 0; this.boss = null; }
   get engaged() { let n = 0; for (const e of this.list) if (e.active) n++; return n; }
   alive(tag) { let n = 0; for (const e of this.list) if (!e.dead && (!tag || e.tag === tag)) n++; return n; }
   spawn(kind, x, z, o = {}) { const e = new (kind === 'golem' ? GolemElite : (o.def || TYPES[kind])?.bender ? Enemies.Bender : Enemy)(this.g, this, kind, x, z, o); (o.team === 0 ? this.allies : this.list).push(e); return e; }
   add(e) { this.list.push(e); return e; }
   nearest(p, range, dir) { let b = null, s = range; for (const e of this.list) { if (e.dead) continue; const c = e.center(tmp).sub(p), d = c.length(); if (d > range + e.rad) continue; if (dir && c.multiplyScalar(1 / (d || 1)).dot(dir) < .3) continue; if (d - e.rad < s) { s = d - e.rad; b = e; } } return b; }
   update(dt) { for (const e of this.allies) { HUE.on = e.blue ? 1 : 0; e.update(dt); } if (this.allies.some(e => e.gone)) this.allies = this.allies.filter(e => { if (e.gone) e.remove(); return !e.gone; }); for (const e of this.list) { HUE.on = e.blue ? 1 : 0; e.update(dt); } HUE.on = 0; if (this.list.some(e => e.gone)) this.list = this.list.filter(e => { if (e.gone) e.remove(); return !e.gone; }); }
-  clear() { this.list.forEach(e => e.remove()); this.allies.forEach(e => e.remove()); this.list = []; this.allies = []; this.tokens.clear(); this.casters = 0; this.boss = null; }
+  clear() { this.list.forEach(e => e.remove()); this.allies.forEach(e => e.remove()); this.list = []; this.allies = []; this.tokens.clear(); this.casters.clear(); this.boss = null; }
   onDead(e, o) { if (this.g.arena) return this.g.arena.onDead(e, o); if (e.team === 0) return; this.kills++; this.g.onKill(e, o); }
   /** Hostile projectile with elemental look. */
   bolt(e, from, el, o = {}) {
