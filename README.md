@@ -43,6 +43,7 @@ It listens on `PORT` (8000 by default). `render.yaml` is a blueprint for Render.
 | Photo mode | P |
 | Market, quick purchase, go home (battle 5 x 5) | B, G, N |
 | Skills and journal | Tab |
+| Hide the interface, record a video | F8, F9 |
 
 All keys can be changed in Settings. The language switch is on the title screen and in Settings. The camera, motion blur, cinematic camera moments and the graphics quality (Low, Medium, High, Ultra) are there too.
 
@@ -50,9 +51,17 @@ The title menu also has Free flight: any realm, endless flight on jets of fire, 
 
 ## Missions and challenges
 
-Eighteen story missions. The last eight are about dragons: Skarn over the village, the golden dragon in chains, winter in the drowned city, the defence of Solara from the saddle, the rider of thunder, the valley where dragons are born, the twins of fire and frost, and the one who swallowed the dawn. A dragon draws a breath before its fire: step aside, or strike its open mouth with the element it fears and it falls out of the sky.
+The story is told as a series: three books, eighteen episodes, with companions, scenes between fights, a "previously" before each episode and an ending after it. The last eight episodes are about dragons. A dragon draws a breath before its fire: step aside, or strike its open mouth with the element it fears and it falls out of the sky.
 
-Thirty challenges in four groups, each with three stars: dragon hunts, races and battles in the air, defence, and duels. In the saddle: look to steer, W to speed up, S to hover, Shift to race, left mouse for dragon fire, right mouse for fireballs, Q to roar, E for a burning dive, C to roll aside.
+Fifty-two challenges, each with three stars: dragon hunts, races and battles in the air, rocket flight, one element alone, errands on the long roads, defence, and duels with named masters. In the saddle: look to steer, W to speed up, S to hover, Shift to race, left mouse for dragon fire, right mouse for fireballs, Q to roar, E for a burning dive, C to roll aside.
+
+Thirty wild places lie beyond the roads of the realms: shrines, sleeping giants, rings of wind. Each one raises health and energy for good.
+
+At level 20, or when every fire skill is learned, the fire turns blue.
+
+## Trailer and video
+
+"Trailer" on the title screen plays a short film live, drawn by the engine itself. F9 starts and stops a recording (1080p or 1440p, with sound), F8 hides the interface during play. Settings choose whether the video is a clean film picture or the screen with its interface.
 
 ## The sky
 
