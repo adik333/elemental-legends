@@ -1,6 +1,6 @@
 // Twenty-two more challenges: rocket flight through golden gates, one element against the world, errands on foot, duels with named masters, stone and teeth at the gate.
 import { V, rand, pick, TAU } from '../core/util.js';
-import { rings, cinders, snowfall } from './missions3.js';
+import { rings, lift, cinders, snowfall } from './missions3.js';
 import { WILD } from '../world/outland.js';
 
 const EL = ['fire', 'earth', 'water', 'air', 'storm'], time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, secs = q => { const [m, s] = q.split(':'); return +m * 60 + +s; };
@@ -11,7 +11,7 @@ const thin = g => Math.min(1, .35 + g.prog.level * .0325);
 
 /** Gates in the sky, on one's own four jets. pts: [x, height above ground or water, z] */
 const soar = (key, map, name, blurb, goal, start, pts, o = {}) => ({ key, map, el: 'air', group: 'flight', name, blurb, goal, *run(M, g, L) {
-  const w = L.water ? L.water.y : -1e3, up = ([x, h, z]) => [x, o.abs ? h : Math.max(L.h(x, z), w) + h, z], Q = [...pts, ...(o.once ? [] : [...[...pts].reverse().slice(1).map(([x, h, z]) => [x * .93, h + 7, z * .93]), ...pts.slice(1).map(([x, h, z]) => [x, h + 2, z])])].map(up), s0 = up(start), P = g.player; MOOD[o.mood]?.(g); P.spawn(s0[0], s0[2], Math.atan2(s0[0] - Q[0][0], s0[2] - Q[0][2])); P.abil.select('fire'); P.freeFly = true; P.pos.y = s0[1]; if (!P.flying) P.toggleFly(); g.body.flyK = 1;
+  const w = L.water ? L.water.y : -1e3, up = ([x, h, z]) => [x, o.abs ? h : Math.max(L.h(x, z), w) + h, z], Q = [...pts, ...(o.once ? [] : [...[...pts].reverse().slice(1).map(([x, h, z]) => [x * .93, h + 7, z * .93]), ...pts.slice(1).map(([x, h, z]) => [x, h + 2, z])])].map(up), s0 = up(start), P = g.player; lift(L, s0, Q); MOOD[o.mood]?.(g); P.spawn(s0[0], s0[2], Math.atan2(s0[0] - Q[0][0], s0[2] - Q[0][2])); P.abil.select('fire'); P.freeFly = true; P.pos.y = s0[1]; if (!P.flying) P.toggleFly(); g.body.flyK = 1;
   M.obj('Fly through the golden gates'); g.ui.tip(`${g.ui.k('sprint')} flies faster, ${g.ui.k('dash')} bursts ahead.`, 7); yield 1; const c = lap(g); yield* rings(M, g, L, Q, { from: s0, tick: (i, n) => { P.freeFly = true; P.en = g.prog.maxEn; M.sub(`Gate ${Math.min(i + 1, n)} of ${n}   ${time(c.tick())}`); } }); fast(g, goal, c.t); } });
 const spiral = (n, r0, r1, h0, h1, k = .7, x = 0, z = 0) => Array.from({ length: n }, (_, i) => { const u = i / (n - 1), a = i * k; return [x + Math.sin(a) * (r0 + (r1 - r0) * u), h0 + (h1 - h0) * u, z + Math.cos(a) * (r0 + (r1 - r0) * u)]; });
 

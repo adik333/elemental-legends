@@ -23,9 +23,11 @@ export class Rival extends Bender {
     super(game, mgr, D.kind, x, z, { def: { ...TYPES[D.kind], ...D, poise: 260, heavy: 1, dodge: .9, xp: 0, speed: 7 }, skill: .95, fly: true, master: true, person: D.person, powK: D.powK ?? 1, y: D.y, name: D.name, ...o }); if (D.blue) this.blue = this.mage.blue = true;
     this.boss = true; this.title = D.title; this.state = 'wait'; this.phase = 1; this.maxHp = this.hp = D.hp * ({ story: .7, normal: 1, master: 1.3 })[game.settings.difficulty]; mgr.boss = this; this.dmgK = 1; this.adds = D.adds; this.mage.fav = 1;
   }
-  begin() { this.ceil = this.pos.y + 34; this.state = 'chase'; this.g.ui.boss(this); this.nextT = .8; if (this.D.sky) this.startFly(); }
+  begin() { this.ceil = this.pos.y + 34; if (this.D.sky) this.floor = this.pos.y - 10; this.state = 'chase'; this.g.ui.boss(this); this.nextT = .8; if (this.D.sky) this.startFly(); }
   /** A rival can close only so many wounds before each new phase. */
   heal(n) { n = Math.min(n * .4, this.maxHp * .1 * this.phase - (this.healed || 0)); if (n > 0) { this.healed = (this.healed || 0) + n; super.heal(n); } }
+  /** The lord of the sky never falls out of it, not even when stunned. */
+  physics(dt, limp) { if (this.floor && !this.dead && !this.over && this.pos.y < this.floor + 5) { limp = false; if (!this.flying) { this.startFly(); this.vel.set(this.vel.x * .3, 12, this.vel.z * .3); } } return super.physics(dt, limp); }
   relocate() { this.stuck = 0; return false; } alert() { }
   get foe() { return this.target && !this.target.dead ? this.target : this.g.player; }
   damage(o) { if (this.state === 'wait' || this.over || this.immune > 0) return 0; return super.damage({ ...o, knock: (o.knock || 0) * .4, lift: (o.lift || 0) * .4 }); }
