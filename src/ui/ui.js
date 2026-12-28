@@ -88,7 +88,7 @@ export class UI {
   recMark(s) { let n = this.rm ||= document.body.appendChild($('<div class="recm" hidden><i></i><b></b></div>')); n.hidden = s < 0; const q = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; if (n.lastChild.textContent !== q) n.lastChild.textContent = q; }
   logo(on) { const e = this.logoEl ||= this.over.appendChild($('<div class="tlogo" hidden><h1><span>Elemental</span><span>Legends</span></h1><p>Three books. Eighteen episodes. One pair of hands.</p></div>')); e.hidden = !on; }
   bare(on = !this.root.classList.contains('bare')) { this.root.classList.toggle('bare', on); if (on) this.note(`${t(keyName(this.g.input.keys.hide))}: ${t('show the interface again')}`, 2.5); }
-  fade(k, d = .4) { const b = this.over.querySelector('.blk'); b.style.transition = `opacity ${d}s`; b.style.opacity = k; }
+  fade(k, d = .4) { const b = this.over.querySelector('.blk'); b.style.transition = `opacity ${d}s`; b.style.opacity = k; b.style.background = this.g.reel ? '#000' : ''; }
   subtitle(who, text, d = 4) { const s = this.over.querySelector('.sub'); if (!who && !text || !this.g.settings.subtitles) { s.hidden = true; return; } s.hidden = false; s.textContent = ''; if (who) { const b = document.createElement('b'); b.textContent = t(who); s.append(b); } s.append(t(text)); this.subT = d; }
   /** Per-frame HUD refresh. */
   update(dt) {
