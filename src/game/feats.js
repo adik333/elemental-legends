@@ -38,7 +38,7 @@ const F5 = soar('v5', 6, 'Falling Upwards', 'Round and round the floating stones
 const F6 = soar('v6', 7, 'The Comet’s Tail', 'Solara under the star. Your fire has never been this strong, or this hard to steer.', ['2:30', '1:45', '1:18'], [0, 60, 300], [[0, 40, 236], [70, 34, 190], [150, 30, 120], [186, 40, 20], [140, 60, -90], [40, 96, -150], [-70, 110, -130], [-150, 80, -40], [-160, 50, 60], [-90, 36, 160], [-20, 60, 200], [30, 110, 120], [0, 150, 30]], { mood: 'comet' });
 
 const E1 = only('fire', 5, 'Only Fire', 'Kaer Ashfall sends everything it has. You may answer in one language.', ['24', '40', '58'], ['raider', 'raider', 'windcaller', 'knight', 'hexer'], { mood: 'ember' });
-const E2 = only('earth', 3, 'Only Earth', 'The terrace of Oram is forty tons of ammunition.', ['20', '34', '48'], ['raider', 'raider', 'tidecaller', 'tideborn', 'knight'], { mood: 'snow', arena: { x: 0, z: 58, r: 27, y: 16.2 } });
+const E2 = only('earth', 3, 'Only Earth', 'The terrace of Oram is forty tons of ammunition.', ['15', '27', '40'], ['raider', 'raider', 'tidecaller', 'tideborn', 'knight'], { mood: 'snow', arena: { x: 0, z: 58, r: 27, y: 16.2 } });
 const E3 = only('water', 4, 'Only Water', 'The sea came all this way to help. Let it.', ['26', '45', '64'], ['raider', 'emberling', 'flamecaller', 'emberling', 'raider'], { mood: 'night' });
 const E4 = only('air', 6, 'Only Air', 'It is a very long way down from here, and they are not good at holding on.', ['20', '34', '50'], ['raider', 'raider', 'raider', 'stoneborn', 'knight', 'hexer']);
 const E5 = only('storm', 1, 'Only Lightning', 'The old circle in the vale, and a cloud with an opinion.', ['24', '40', '58'], ['raider', 'raider', 'wolf', 'tideborn', 'hexer'], { mood: 'storm' });
