@@ -14,9 +14,10 @@ import { t as tr } from '../core/i18n.js';
 import { MORE, MORE_LORE, TASKS as OLD, task as mk } from './missions2.js';
 import { WINGS, WING_LORE } from './missions3.js';
 import { HUNTS } from './hunts.js';
+import { FEATS } from './feats.js';
 import { LEVELS } from '../world/levels.js';
 import { weave, recap, title, teaser, party } from './saga.js';
-export const TASKS = [...HUNTS, ...OLD];
+export const TASKS = [...HUNTS, ...OLD, ...FEATS];
 export const task = key => mk(TASKS.find(q => q.key === key));
 const JADE = { mid: [.9, 3.2, .4, 1], cool: [.05, .5, .06, 0], light: 0x9cf06a };
 
