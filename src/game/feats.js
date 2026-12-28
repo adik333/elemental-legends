@@ -28,7 +28,7 @@ const errand = (key, map, name, blurb, goal, a, b, o = {}) => ({ key, map, el: o
 
 /** One named master, one ring, the clock. */
 const master = (key, id, map, el, name, blurb, goal, x, z, at, o = {}) => ({ key, map, el, group: 'duels', name, blurb, goal, *run(M, g) {
-  g.enemyLevel = Math.max(1, g.prog.level); MOOD[o.mood]?.(g); const c = lap(g); let on = true; g.spells.add(() => { c.tick(); if (!on || g.player.dead) return false; M.sub(time(c.t)); }); const B = M.boss(id, x, z, at, o.o), f = B.next(); M.b.hp = M.b.maxHp *= thin(g) * (o.hpK || 1.5); M.b.mage.powK *= Math.min(.85, .25 + g.prog.level * .03); if (!f.done) { yield f.value; yield* B; } on = false; fast(g, goal, c.t); } });
+  g.enemyLevel = Math.max(1, g.prog.level); MOOD[o.mood]?.(g); const c = lap(g); let on = true; g.spells.add(() => { c.tick(); if (!on || g.player.dead) return false; M.sub(time(c.t)); }); const B = M.boss(id, x, z, at, o.o), f = B.next(); M.b.hp = M.b.maxHp *= thin(g) * (o.hpK || 1); M.b.mage.powK *= Math.min(.62, .16 + g.prog.level * .022); if (!f.done) { yield f.value; yield* B; } on = false; fast(g, goal, c.t); } });
 
 const F1 = soar('v1', 1, 'Leaf on the Wind', 'Your first course on your own fire: over the river, round the falls and home before breakfast.', ['1:20', '0:56', '0:42'], [0, 30, 156], [[0, 18, 112], [34, 14, 70], [16, 12, 28], [-34, 16, 8], [-60, 22, -34], [-22, 28, -84], [32, 32, -112], [84, 30, -60], [98, 26, 12], [62, 22, 82], [0, 22, 126]]);
 const F2 = soar('v2', 2, 'Lantern Street', 'Between the roofs of Emberford, under the lanterns. The baker has asked you not to singe the bread.', ['1:10', '0:50', '0:37'], [0, 24, 150], [[0, 14, 104], [10, 11, 62], [0, 12, 24], [-34, 18, -6], [-70, 24, -40], [-30, 26, -92], [30, 24, -84], [72, 22, -40], [84, 20, 20], [46, 18, 66], [0, 20, 108]]);
@@ -49,10 +49,10 @@ const P3 = errand('p3', 3, 'Medicine over the Pass', 'The monks can sit in snow 
 const P4 = errand('p4', 5, 'Word to the Watchtower', 'The fires are out and somebody has to run. Tonight somebody is you.', ['1:02', '0:46', '0:36'], 0, 1, { obj: 'Carry the word', mood: 'night', foes: ['raider', 'hexer', 'raider'] });
 
 const K1 = master('k1', 'ziora', 7, 'fire', 'Blue against Red', 'Ziora wants the rematch in front of the whole city. Of course she does.', ['2:30', '1:30', '0:55'], 0, 26, [0, 60, 0, 34]);
-const K2 = master('k2', 'sorga', 7, 'water', 'The Cinder Marshal', 'Sorga has lost his fleet and kept his temper. Bring water.', ['3:00', '1:50', '1:10'], 0, 28, [0, 60, 0, 34], { mood: 'ember' });
-const K3 = master('k3', 'ilmara', 4, 'earth', 'Weaver of Tides', 'Under a full moon she can move your blood. Hit first.', ['3:00', '1:50', '1:10'], 0, -112, [0, -86, 0, 1.8], { mood: 'night' });
-const K4 = master('k4', 'vorrik', 3, 'earth', 'Tongue of the Storm', 'A hundred strikes, and he counts out loud.', ['3:00', '1:50', '1:10'], 12, 48, [0, 69, 0, 16.4], { mood: 'storm' });
-const K5 = master('k5', 'ziora2', 6, 'air', 'Nothing Held Back', 'Ziora at her full height, on the last stone in the sky.', ['3:45', '2:15', '1:25'], 0, -14, [0, 18, 0, 10.35], { mood: 'comet' });
+const K2 = master('k2', 'sorga', 7, 'water', 'The Cinder Marshal', 'Sorga has lost his fleet and kept his temper. Bring water.', ['2:30', '1:30', '0:50'], 0, 28, [0, 60, 0, 34], { mood: 'ember' });
+const K3 = master('k3', 'ilmara', 4, 'earth', 'Weaver of Tides', 'Under a full moon she can move your blood. Hit first.', ['2:30', '1:30', '0:50'], 0, -112, [0, -86, 0, 1.8], { mood: 'night' });
+const K4 = master('k4', 'vorrik', 3, 'earth', 'Tongue of the Storm', 'A hundred strikes, and he counts out loud.', ['2:30', '1:30', '0:50'], 12, 48, [0, 69, 0, 16.4], { mood: 'storm' });
+const K5 = master('k5', 'ziora2', 6, 'air', 'Nothing Held Back', 'Ziora at her full height, on the last stone in the sky.', ['3:00', '1:50', '1:05'], 0, -14, [0, 18, 0, 10.35], { mood: 'comet' });
 
 /** Three waves of walking hills. */
 const W1 = { key: 'w1', map: 2, el: 'air', group: 'defence', name: 'Hills with Legs', blurb: 'The stone giants of the plain have woken up badly. One, then two, then three of them.', goal: ['2:40', '1:40', '1:05'], *run(M, g, L) {
