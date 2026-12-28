@@ -60,16 +60,23 @@ void main(){float f=1e4;for(int i=0;i<5;i++)f=min(f,lz(vec2(.5)+vec2(i==1?.05:i=
  gl_FragColor=vec4(s/w,1.);}`;
 // Hand-drawn look for solid things: a brush filter that flattens texture into strokes, stepped light, coloured shade and an ink line on every edge.
 // Runs before fire, water and air are drawn, so magic glows over the drawing instead of being outlined.
-const TOON_FS = `varying vec2 vUv;uniform sampler2D tSrc,tDepth;uniform vec2 uRes,uNF;uniform float uInk,uPaint,uStep;uniform vec3 uShade;
+const TOON_FS = `varying vec2 vUv;uniform sampler2D tSrc,tDepth;uniform vec2 uRes,uNF;uniform float uInk,uPaint,uStep,uRound;uniform vec3 uShade;
 float lz(vec2 u){float d=texture2D(tDepth,u).x*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-d*(uNF.y-uNF.x));}
 vec3 g3(vec3 c){return pow(max(c,0.)/(1.+max(c,0.)*.35),vec3(.4545));}
 vec3 l3(vec3 c){c=pow(max(c,0.),vec3(2.2));return c/max(1.-c*.35,vec3(.05));}
 void sec(vec2 o,vec2 r,out vec3 m,out float v){vec3 s=vec3(0.),q=vec3(0.);for(int x=0;x<3;x++)for(int y=0;y<3;y++){vec3 c=g3(texture2D(tSrc,vUv+(o+vec2(x,y)*sign(o))*r).rgb);s+=c;q+=c*c;}m=s/9.;vec3 d=abs(q/9.-m*m);v=d.r+d.g+d.b;}
+// A round brush: eight soft petals of one disc, the calmest petals paint the point.
+vec3 brush(vec2 r,vec3 c0){vec4 m[8];vec3 q[8];for(int k=0;k<8;k++){m[k]=vec4(0.);q[k]=vec3(0.);}
+ for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){vec2 v=vec2(x,y)/3.;float d=dot(v,v);if(d>1.12)continue;vec3 c=x==0&&y==0?c0:g3(texture2D(tSrc,vUv+vec2(x,y)*r).rgb);
+  float w[8];vec2 e=.6667-3.45*v*v;vec4 a=max(vec4(v.y+e.x,-v.x+e.y,-v.y+e.x,v.x+e.y),0.);a*=a;v=.70711*vec2(v.x-v.y,v.x+v.y);e=.6667-3.45*v*v;vec4 b=max(vec4(v.y+e.x,-v.x+e.y,-v.y+e.x,v.x+e.y),0.);b*=b;
+  float g=exp(-2.2*d)/max(dot(a,vec4(1.))+dot(b,vec4(1.)),1e-4);a*=g;b*=g;w[0]=a.x;w[1]=b.x;w[2]=a.y;w[3]=b.y;w[4]=a.z;w[5]=b.z;w[6]=a.w;w[7]=b.w;
+  for(int k=0;k<8;k++){m[k]+=vec4(c*w[k],w[k]);q[k]+=c*c*w[k];}}
+ vec4 o=vec4(0.);for(int k=0;k<8;k++){float n=max(m[k].a,1e-4);vec3 u=m[k].rgb/n,d=abs(q[k]/n-u*u);float w=1./((d.r+d.g+d.b)*600.+.05);w*=w;w*=w;o+=vec4(u*w,w);}return o.rgb/o.a;}
 float chr(vec2 o){return 1.-smoothstep(.55,.9,texture2D(tSrc,vUv+o).a);}
 void main(){float D=texture2D(tDepth,vUv).x;gl_FragDepth=D;float z=lz(vUv);vec4 raw=texture2D(tSrc,vUv);float k=uRes.y/1080.;vec3 c=g3(raw.rgb);vec2 e=max(1.,k*1.3)*vec2(1.)/uRes;float me=1.-smoothstep(.55,.9,raw.a);
  float who=max(me,max(max(chr(vec2(e.x,0.)),chr(vec2(-e.x,0.))),max(chr(vec2(0.,e.y)),chr(vec2(0.,-e.y)))));
  float far=smoothstep(7.,55.,z);vec2 r=(1.+far*.9)*max(k,.55)/uRes;
- {vec3 m0,m1,m2,m3;float a,b,d,q;sec(vec2(.01,.01),r,m0,a);sec(vec2(-.01,.01),r,m1,b);sec(vec2(.01,-.01),r,m2,d);sec(vec2(-.01,-.01),r,m3,q);
+ if(uRound>.5){vec3 p=brush(r,c);c=mix(c,p,uPaint*mix(mix(.72,1.,far),.45,me));}else{vec3 m0,m1,m2,m3;float a,b,d,q;sec(vec2(.01,.01),r,m0,a);sec(vec2(-.01,.01),r,m1,b);sec(vec2(.01,-.01),r,m2,d);sec(vec2(-.01,-.01),r,m3,q);
   vec4 w=1./(vec4(a,b,d,q)*600.+.05);w=w*w;w/=dot(w,vec4(1.));vec3 p=m0*w.x+m1*w.y+m2*w.z+m3*w.w;c=mix(c,p,uPaint*mix(mix(.72,1.,far),.45,me));}
  if(D<.99999){float l=dot(c,vec3(.3,.59,.11));float n=6.5,q=l*n,f=floor(q),t=q-f;float s=(f+.10+.9*smoothstep(.32,.68,t))/n;float kk=uStep*smoothstep(.02,.10,l)*mix(1.,.3,me);float nl=mix(l,s,kk);c*=nl/max(l,1e-3);
   c=mix(vec3(nl),c,mix(1.17,1.22,me));c=mix(c,c*uShade+uShade*.022,(1.-smoothstep(.10,.42,nl))*.6*uStep);c*=1.035;}
@@ -147,7 +154,7 @@ export class Pipeline {
     this.mAOB = pass(AOBLUR_FS, { tAO: T(), tDepth: T(), uRes: W(), uNF: W() });
     this.mVol = pass(VOL_FS, { ...sh, tDepth: T(), uProjInv: M(), uCamW: M(), uCam: V3(), uSunDir: G.uSunDir, uFogD: G.uFogD, uFogY: G.uFogY, uFogK: G.uFogK }, { defines: { VOL_N: 20, VOL_R: '110.' } });
     this.mBl = pass(BLUR4_FS, { tSrc: T(), uRes: W() }); this.mDof = pass(DOF_FS, { tSrc: T(), tDepth: T(), uRes: W(), uNF: W(), uK: { value: 1 }, uFz: { value: 0 } });
-    this.mToon = pass(TOON_FS, { tSrc: T(), tDepth: T(), uRes: W(), uNF: W(), uInk: { value: .85 }, uPaint: { value: 1 }, uStep: { value: .75 }, uShade: { value: new THREE.Vector3(.86, .90, 1.14) } }, { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth });
+    this.mToon = pass(TOON_FS, { tSrc: T(), tDepth: T(), uRes: W(), uNF: W(), uInk: { value: .85 }, uPaint: { value: 1 }, uRound: { value: 1 }, uStep: { value: .75 }, uShade: { value: new THREE.Vector3(.86, .90, 1.14) } }, { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth });
     this.mLum = pass(LUM_FS, { tSrc: T(), uA: { value: 1 } }, { transparent: true }); this.mAA = pass(AA_FS, { tSrc: T(), uRes: W(), uSharp: { value: .8 }, uEdge: { value: new THREE.Vector2(.045, .13) } }); this.lumReset = true;
     this.farCam = new THREE.OrthographicCamera(-190, 190, 190, -190, 1, 700); this.farMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }); this.farAt = null;
     this.mRes = pass(RESOLVE_FS, { ...atmosUniforms(), ...sh, tVol: T(), uVol: { value: 1 }, uSunK: { value: 1 }, tColor: T(), tDepth: T(), tAO: T(), uProjInv: M(), uCamW: M(), uCam: { value: new THREE.Vector3() }, uAO: { value: 1 }, uRes: W(), uNF: W() }, { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth });
@@ -202,7 +209,7 @@ export class Pipeline {
     }
     const vol = o.vol && p.vol > 0 && sh.tNear.value; if (vol) { const u = this.mVol.uniforms; u.tDepth.value = dt; u.uProjInv.value.copy(camera.projectionMatrixInverse); u.uCamW.value.copy(camera.matrixWorld); u.uCam.value.setFromMatrixPosition(camera.matrixWorld); this.blit(this.mVol, this.V1); this.mBl.uniforms.tSrc.value = this.V1.texture; this.mBl.uniforms.uRes.value.set(this.V1.width, this.V1.height); this.blit(this.mBl, this.V2); }
     // 3. fog resolve (also re-seeds depth for the transparent pass)
-    { const u = this.mRes.uniforms; u.tColor.value = this.A.texture; u.tDepth.value = dt; u.tAO.value = o.ao ? this.AO2.texture : this.white; u.tVol.value = vol ? this.V2.texture : this.black; u.uVol.value = p.vol * .75; u.uSunK.value = p.sunK; u.uRes.value.set(this.W, this.H); u.uNF.value.set(camera.near, camera.far); u.uProjInv.value.copy(camera.projectionMatrixInverse); u.uCamW.value.copy(camera.matrixWorld); u.uCam.value.setFromMatrixPosition(camera.matrixWorld); this.blit(this.mRes, o.toon ? this.C : this.B); if (o.toon) { const t = this.mToon.uniforms; t.tSrc.value = this.C.texture; t.tDepth.value = dt; t.uRes.value.set(this.W, this.H); t.uNF.value.set(camera.near, camera.far); this.blit(this.mToon, this.B); } }
+    { const u = this.mRes.uniforms; u.tColor.value = this.A.texture; u.tDepth.value = dt; u.tAO.value = o.ao ? this.AO2.texture : this.white; u.tVol.value = vol ? this.V2.texture : this.black; u.uVol.value = p.vol * .75; u.uSunK.value = p.sunK; u.uRes.value.set(this.W, this.H); u.uNF.value.set(camera.near, camera.far); u.uProjInv.value.copy(camera.projectionMatrixInverse); u.uCamW.value.copy(camera.matrixWorld); u.uCam.value.setFromMatrixPosition(camera.matrixWorld); this.blit(this.mRes, o.toon ? this.C : this.B); if (o.toon) { const t = this.mToon.uniforms; t.uRound.value = o.aa ? 1 : 0; t.tSrc.value = this.C.texture; t.tDepth.value = dt; t.uRes.value.set(this.W, this.H); t.uNF.value.set(camera.near, camera.far); this.blit(this.mToon, this.B); } }
     // 4. water, particles, spell volumes
     camera.layers.set(LAYER.FX); r.setRenderTarget(this.B); r.render(scene, camera);
     // 5. first-person arms
