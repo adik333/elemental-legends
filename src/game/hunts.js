@@ -13,7 +13,7 @@ const byScore = (goal, n) => { const [a, b, c] = goal.map(q => q.includes(':') ?
 const night = g => { g.celest.next = 1e9; g.celest.start('moon', 1e9, { now: true, hold: true }); }, storm = g => { g.celest.next = 1e9; g.celest.start('storm', 1e9, { now: true, hold: true }); };
 const MOOD = { ember: g => cinders(g), frost: g => snowfall(g), storm: g => storm(g), night: g => night(g) };
 /** Dragons go easier on those who are still new. */
-const soft = g => Math.min(1, .25 + g.prog.level * .0375), thin = g => Math.min(1, .35 + g.prog.level * .0325);
+const soft = g => Math.min(1, .25 + g.prog.level * .0375), thin = g => .35 + g.prog.level * .0325 + Math.max(0, g.prog.level - 8) * .06;
 const seat = L => { const A = L.arena; return A.y ?? L.h(A.x, A.z); };
 
 /** On foot, in a ring, against a dragon. */
