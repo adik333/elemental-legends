@@ -7,15 +7,16 @@ import { Sound } from './sound.js';
 import { compile } from './sim.js';
 import { LEVELS } from './levels.js';
 import { HINTS } from './hints.js';
+import { cloud } from './cloud.js';
 import { t, pick, chapter, setLang, lang, STORY, TIPS } from './text.js';
 
 const $ = (s, e = document) => e.querySelector(s), ui = $('#ui'), veil = $('#veil'), cv = $('#c'), KEY = 'mig-1';
 let keys = false; addEventListener('keydown', () => { keys = true; }, true); addEventListener('pointerdown', () => { keys = false; }, true); const focus = e => { if (keys) e?.focus({ preventScroll: true }); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // ---- what is remembered. Some frames give no storage: then it lives until the page is closed
-const fresh = () => ({ lv: {}, free: 0, days: {}, seen: {}, last: 0, set: { music: 1, fx: 1, buzz: 1, lift: 1, lang: '' } });
+const fresh = () => ({ era: 0, lv: {}, free: 0, days: {}, seen: {}, last: 0, set: { music: 1, fx: 1, buzz: 1, lift: 1, lang: '' } });
 let S = fresh(); try { const q = JSON.parse(localStorage.getItem(KEY) || 'null'); if (q && q.lv) S = { ...S, ...q, set: { ...S.set, ...q.set } }; } catch { /* no storage here */ }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* no storage here */ } };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* no storage here */ } }; let far = () => { }; const keep = () => { store(); far(); };
 setLang(S.set.lang || ((navigator.language || 'ru').toLowerCase().match(/^(ru|uk|be|kk|ky|uz|tg|az|hy|ka)/) ? 'ru' : 'en')); document.documentElement.lang = lang(); document.title = t('title');
 
 const bits = n => { let c = 0; while (n) { c += n & 1; n >>= 1; } return c; }, total = LEVELS.map(l => l.map.join('').split('*').length - 1);
@@ -126,7 +127,7 @@ async function copy(b) { const d = String(today()), s = t('share').replace('{d}'
 // ---- settings
 function settings() {
   $('.play')?.setAttribute('hidden', ''); $('.card')?.remove(); const sw = (k, on) => `<button class="line" role="switch" aria-checked="${on}" data-s="${k}">${t(k)}<i class="sw"></i></button>`;
-  const c = el(`<section class="card" role="dialog" aria-label="${t('settings')}"><h2>${t('settings')}</h2>${sw('music', !!S.set.music)}${sw('fx', !!S.set.fx)}${navigator.vibrate ? sw('buzz', !!S.set.buzz) : ''}${sw('lift', !!S.set.lift)}<div class="line"><span>${t('lang')}</span><span class="two"><button data-l="ru" aria-pressed="${lang() === 'ru'}">РУС</button><button data-l="en" aria-pressed="${lang() === 'en'}">ENG</button></span></div><button class="line danger" data-a="wipe">${t('wipe')}</button><div class="row"><button class="btn main" data-a="ok">${t('done')}</button></div></section>`);
+  const c = el(`<section class="card" role="dialog" aria-label="${t('settings')}"><h2>${t('settings')}</h2>${sw('music', !!S.set.music)}${sw('fx', !!S.set.fx)}${navigator.vibrate ? sw('buzz', !!S.set.buzz) : ''}${sw('lift', !!S.set.lift)}<div class="line"><span>${t('lang')}</span><span class="two"><button data-l="ru" aria-pressed="${lang() === 'ru'}">РУС</button><button data-l="en" aria-pressed="${lang() === 'en'}">ENG</button></span></div><claude-share hidden><button class="line">${t('share')}</button></claude-share><button class="line danger" data-a="wipe">${t('wipe')}</button><div class="row"><button class="btn main" data-a="ok">${t('done')}</button></div></section>`);
   c.then = () => { c.remove(); townHud(); };
 }
 
@@ -147,7 +148,7 @@ ui.addEventListener('click', e => {
     case 'day': case 'free': return climbGo(a);
     case 'more': return climbGo(kind);
     case 'copy': return copy(b);
-    case 'wipe': if (b.dataset.sure) { const set = S.set; S = fresh(); S.set = set; keep(); return level(0, true); } b.dataset.sure = 1; b.textContent = t('sure'); return;
+    case 'wipe': if (b.dataset.sure) { const set = S.set, era = (S.era || 0) + 1; S = fresh(); S.set = set; S.era = era; keep(); return level(0, true); } b.dataset.sure = 1; b.textContent = t('sure'); return;
   }
 });
 
@@ -199,6 +200,7 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; 
 (async () => {
   await Promise.race([Promise.all(['500 20px Shantell', '800 20px Shantell'].map(f => document.fonts.load(f, 'Миг Mig 0123'))).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
   size(true); const n = current(); requestAnimationFrame(frame); if (!done(0)) await level(0, true); else await town({});
+  far = cloud(() => S, (s, more) => { S = s; store(); if (s.set.lang && s.set.lang !== lang()) { setLang(s.set.lang); document.documentElement.lang = lang(); document.title = t('title'); } snd.volume('music', s.set.music); snd.volume('fx', s.set.fx); if (more && !busy && !$('.card') && (mode === 'city' || (mode === 'level' && !stage.used && done(0) && !finger))) town({}); });
   if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:' && !/claude/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
 window.mig = { stage, city, level, town, climbGo, save: () => S, get climb() { return climb; }, get mode() { return mode; } };
