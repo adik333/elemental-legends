@@ -9,7 +9,7 @@ function key(L, w) {
   for (let i = 0; i < L.ents.length; i++) {
     const e = L.ents[i], s = w.o[i];
     if (e.dead) continue;
-    if (e.T && !e.body) k += '|' + (e.mode === 'loop' || e.mode === 'ping' ? Math.floor(((s.t / e.T) % 1) * 6) : Math.min(14, Math.floor(s.t / e.T * 4)));
+    if (e.T && !e.body) k += '|' + (e.mode === 'loop' || e.mode === 'ping' ? Math.floor(((s.t / e.T) % 1) * 6) : Math.min(14, Math.floor(s.t / e.T * (e.k === 'ice' ? 2.2 : 4))));
     else if (e.k === 'fire') k += '|' + Math.floor((s.t % (e.on + e.off)) * 3);
     else k += '|' + Math.round(s.x) + ':' + Math.round(s.y * 1.25) + (e.T ? ':' + Math.floor(s.t * 3) : '') + (s.m ? 'x' : '');
   }
@@ -28,9 +28,10 @@ export function solve(L, opts = {}) {
   // how far the way out is, as a bird flies round the walls
   const far = new Float32Array(L.cols * L.rows).fill(99); { const Q = [[Math.floor(L.exit.x), Math.floor(L.exit.y), 0]]; far[Q[0][1] * L.cols + Q[0][0]] = 0; while (Q.length) { Q.sort((a, b) => a[2] - b[2]); const [x, y, d] = Q.shift(); if (d > far[y * L.cols + x]) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= L.cols || Y >= L.rows) continue; const c = L.solid[Y * L.cols + X]; if (c === 1 || c === 3) continue; const nd = d + (c === 4 ? 3 : 1); if (nd < far[Y * L.cols + X]) { far[Y * L.cols + X] = nd; Q.push([X, Y, nd]); } } } }
   const cells = [], where = new Map(); let nearest = 99;
-  const put = n => { let k = Math.floor(n.w.h.x) + ',' + Math.floor(n.w.h.y) + ',' + n.w.sp + ',' + n.w.rev + ',' + n.w.br; L.ents.forEach((e, i) => { const s = n.w.o[i]; if (e.dead || e.mode === 'loop' || e.k === 'fire' || e.k === 'saw') return; k += ',' + (s.m || (e.T && !e.body ? (e.mode === 'ping' ? Math.floor(((s.t / e.T) % 1) * 3) : Math.min(5, Math.floor(s.t / e.T * 2 + .1))) : Math.round((s.x - e.x0) / 3) * 5 + Math.round((s.y - e.y0) / 2))); }); let c = where.get(k); if (!c) { c = []; c.seen = 0; const hx = Math.floor(n.w.h.x), hy = Math.floor(n.w.h.y); c.far = hy >= 0 && hy < L.rows ? far[hy * L.cols + hx] : 30; if (c.far < nearest) nearest = c.far; where.set(k, c); cells.push(c); } n.cell = c; n.in = c.length; c.push(n); };
+  const put = n => { let k = Math.floor(n.w.h.x) + ',' + Math.floor(n.w.h.y) + ',' + n.w.sp + ',' + n.w.rev + ',' + n.w.br; L.ents.forEach((e, i) => { const s = n.w.o[i]; if (e.dead || e.mode === 'loop' || e.k === 'fire' || e.k === 'saw') return; k += ',' + (s.m || (e.T && !e.body ? (e.mode === 'ping' ? Math.floor(((s.t / e.T) % 1) * 3) : Math.min(5, Math.floor(s.t / e.T * (e.k === 'ice' ? 1.2 : 2) + .1))) : Math.round((s.x - e.x0) / 3) * 5 + Math.round((s.y - e.y0) / 2))); }); let c = where.get(k); if (!c) { c = []; c.seen = 0; const hx = Math.floor(n.w.h.x), hy = Math.floor(n.w.h.y); c.far = hy >= 0 && hy < L.rows ? far[hy * L.cols + hx] : 30; if (c.far < nearest) nearest = c.far; where.set(k, c); cells.push(c); } n.cell = c; n.in = c.length; c.push(n); };
   put(root);
   const hearts = L.ents.map((e, i) => i).filter(i => !L.ents[i].dead);
+  const holds = []; for (let x = -2; x <= 2.1; x += .5) for (let y = -2; y <= 1.6; y += .4) if (x * x + y * y < 4.9) holds.push([x, y]);
   while (Date.now() - t0 < ms && !(best && (opts.first || sims - when > (opts.more || 400000)))) {
     // choose a rare place, sometimes the newest
     let node = null, bs = -1, from = list;
@@ -45,8 +46,8 @@ export function solve(L, opts = {}) {
     }
     node.seen++;
     if (best && node.cost >= best.cost) continue;
-    let cur = node;
-    const acts = 1 + Math.floor(R() * 5);
+    let cur = node, held = null; if (holds.length) { held = holds.pop(); cur = node = root; } else if (R() < .06) held = [(R() - .5) * 4, -2.1 + R() * 3.4];
+    const acts = held ? 1 : 1 + Math.floor(R() * 5);
     for (let a = 0; a < acts; a++) {
       let w = cur.w, light = cur.light;
       let path = [];
@@ -68,6 +69,7 @@ export function solve(L, opts = {}) {
       }
       if (L.twin && R() < 0.3 && rel && !tie) { fx = L.twin === 'x' ? COLS - w.h.x + fx * 0.6 : w.h.x + fx * 0.6; fy = L.twin === 'x' ? w.h.y + fy * 0.6 : L.rows - w.h.y + fy * 0.6; rel = false; tap = true; }
       if (R() < 0.25) n = 40 + Math.floor(R() * 110);
+      if (held) { [fx, fy] = held; rel = true; tie = null; n = 420; tap = true; }
       let dead = false, won = false, nn = null, cut = tap;
       // a long hold leaves a mark every few steps, so that any moment of it can be gone back to
       const mark = () => {

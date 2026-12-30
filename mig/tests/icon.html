@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0}canvas{display:block}</style><canvas id="c" width="1024" height="1024"></canvas>
+<script type="module">
+// draws the icon with the same brushes as the game: the hero in a circle of living colour, a grey world around
+import { PAL, common, shape, line, oval, backdrop, INK, reseed } from '../js/art.js'; import { Sheet } from '../js/gl.js';
+const mask = location.search.includes('mask'), c = document.getElementById('c').getContext('2d'), S = 1024, k = mask ? .74 : 1; reseed(4);
+const paper = document.createElement('canvas'); paper.width = paper.height = S; const q = paper.getContext('2d'); q.drawImage(backdrop(150, 7, 7, 0, 5), 0, 0, S, S); q.globalCompositeOperation = 'saturation'; q.fillStyle = '#888'; q.fillRect(0, 0, S, S); q.globalCompositeOperation = 'source-over'; q.globalAlpha = .72; q.fillStyle = '#f1ede4'; q.fillRect(0, 0, S, S);
+c.drawImage(paper, 0, 0); c.translate(S / 2, S / 2); c.scale(k, k);
+const R = 400; c.save(); c.beginPath(); const p = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * Math.PI * 2, r = R + Math.sin(a * 5 + 1) * 8 + Math.sin(a * 11) * 5; return [Math.cos(a) * r, Math.sin(a) * r]; }); p.forEach((v, i) => i ? c.lineTo(...v) : c.moveTo(...v)); c.closePath(); c.fillStyle = '#7fd3e0'; c.fill(); c.clip(); c.drawImage(backdrop(150, 6, 6, 0, 9), -450, -520, 900, 900);
+c.scale(190, 190); reseed(3); shape(c, [[-3, 1.18], [3, 1.18], [3, 3], [-3, 3]], PAL[0].cap, { w: .07 }); shape(c, [[-3, 1.5], [3, 1.5], [3, 3], [-3, 3]], PAL[0].wall, { w: .06 }); c.restore();
+for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, b = i % 5 === 0; c.save(); c.rotate(a); c.fillStyle = INK; c.fillRect(-(b ? 9 : 5), -(R + (b ? 74 : 56)), b ? 18 : 10, b ? 46 : 28); c.restore(); }
+const sh = new Sheet(400, 4096); common(sh); const m = sh.map, put = (n, x, y, z = 1, rot = 0, sx = 1) => { const r = m[n], w = r.w * z * 520, h = r.h * z * 520; c.save(); c.translate(x * 520, y * 520 + 6); c.rotate(rot); c.scale(sx, 1); c.drawImage(sh.cv, r[0] * 4096, r[1] * 4096, (r[2] - r[0]) * 4096, (r[3] - r[1]) * 4096, -w / 2, -h / 2, w, h); c.restore(); };
+for (const d of [-1, 1]) put('mFoot', d * .13, .36); put('mHand', .05, -.52, 1, .12); put('mBody', 0, 0); for (const d of [-1, 1]) { put('mEye', d * .135 + .03, -.05); put('mPupil', d * .135 + .055, -.07); put('mCheek', d * .25 + .02, .1); } put('mSmile', .03, .13);
+document.title = 'ready';
+</script>

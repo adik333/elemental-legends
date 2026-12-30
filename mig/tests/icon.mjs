@@ -1,0 +1,4 @@
+import { createRequire } from 'node:module'; import { serve } from './serve.mjs'; import { execFileSync } from 'node:child_process'; const { chromium } = createRequire(import.meta.url)('playwright');
+const T = (await import('node:os')).tmpdir() + '/mig-icon.png'; const s = await serve(), b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 1024, height: 1024 } }), d = new URL('../icon/', import.meta.url).pathname; pg.on('pageerror', e => console.log(e.message));
+for (const [q, list] of [['', [[512, 'icon-512'], [192, 'icon-192'], [180, 'icon-180']]], ['?mask', [[512, 'icon-mask-512']]]]) { await pg.goto(`http://localhost:${s.port}/tests/icon.html${q}`); await pg.waitForFunction(() => document.title === 'ready'); await pg.screenshot({ path: T }); for (const [n, f] of list) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', T, '-vf', `scale=${n}:${n}:flags=lanczos`, d + f + '.png']); }
+await b.close(); s.close(); process.exit(0);

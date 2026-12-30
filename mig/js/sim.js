@@ -409,7 +409,7 @@ function hero(L, w0, w, aim) {
     let jump = ty < -1.72;
     if (!jump && dir && Math.abs(tx) > 0.42) {
       const px = h.x + dir * (HW + 0.14);
-      if (ty < 0.9 && blockedAt(L, w, px, h.y + 0.2) && !blockedAt(L, w, px, h.y - 1.02) && !blockedAt(L, w, h.x, h.y - 1.02)) jump = true;
+      if (ty < 0.9 && (blockedAt(L, w, px, h.y + 0.2) || blockedAt(L, w, px, h.y - 0.15)) && !blockedAt(L, w, px, h.y - 1.02) && !blockedAt(L, w, h.x, h.y - 1.02)) jump = true;
       else if (ty < 0.75 && Math.abs(tx) > 0.75 && a.g) {
         const f = floorUnder(L, w, h.x + dir * 0.34, 0.06, h.y + HH, h.y + HH + 1.15, -1, 0.12);
         if (!f) jump = true;

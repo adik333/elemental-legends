@@ -97,6 +97,7 @@ export function common(S) {
   S.add('scarf', .3, .3, c => { c.fillStyle = '#e2483d'; c.fillRect(-1, -.12, 2, .24); c.fillStyle = '#b92f33'; c.fillRect(-1, .03, 2, .09); });
 }
 
+export const spriteId = e => (e.skin || e.k) + `${e.w}x${e.h}` + (e.k === 'arrow' && e.face < 0 ? 'l' : '');
 export function things(S, P, ents) {
   // the way out: a small arch with a clock over it
   reseed(11);
@@ -109,7 +110,7 @@ export function things(S, P, ents) {
   reseed(17);
   S.add('crack', 1.12, 1.12, c => { shape(c, box(-.5, -.5, .5, .5, .06), P.wall2, { w: .045, in: q => { poly(q, [[-.5, -.5], [.5, -.5], [.5, -.36], [-.5, -.36]], P.wall, .8); } }); line(c, [[-.5, -.12], [-.2, -.05], [-.08, .12], [.14, .06], [.2, .26], [.5, .3]], .04); line(c, [[-.1, -.5], [-.02, -.24], [-.2, -.05]], .035); line(c, [[.14, .06], [.3, -.1], [.28, -.3], [.44, -.48]], .035); line(c, [[-.08, .12], [-.16, .3], [-.06, .5]], .035); });
   for (const e of ents) {
-    const w = e.w, h = e.h, id = `${e.k}${w}x${h}`; reseed(w * 31 + h * 7 + 5);
+    const w = e.w, h = e.h, id = spriteId(e); reseed(w * 31 + h * 7 + 5);
     if (e.k === 'rock') S.add(id, w + .16, h + .16, c => {
       const k = .16, a = w / 2, b = h / 2;
       shape(c, [[-a + k, -b], [-a * .2, -b + .02], [a - k, -b], [a, -b + k], [a - .01, b * .2], [a, b - k * .7], [a - k * .7, b], [0, b], [-a + k * .7, b], [-a, b - k * .7], [-a + .01, -b * .3], [-a, -b + k]], P.rock, { w: .055, in: q => {
@@ -120,6 +121,15 @@ export function things(S, P, ents) {
     if (e.k === 'leaf') S.add(id, 2.1, .95, c => { c.scale(w / 1.6, 1);
       shape(c, [[-.92, .02], [-.6, -.13], [-.2, -.17], [.3, -.16], [.68, -.1], [.95, -.2], [.8, .06], [.5, .26], [.05, .36], [-.42, .28], [-.75, .14]], P.leaf, { w: .05, in: q => { poly(q, [[-1, .06], [-.4, .02], [.3, .03], [1, -.1], [1, 1], [-1, 1]], P.leaf2, .75); } });
       line(c, [[-.86, .02], [-.3, .04], [.3, .04], [.86, -.12]], .03, P.leaf2); for (const x of [-.45, -.1, .25, .55]) line(c, [[x, .04], [x + .14, .2]], .022, P.leaf2); line(c, [[.9, -.16], [1, -.28]], .05, P.leaf2); });
+    if (e.skin === 'drop') { S.add(id, w + .3, 1.5, c => { const a = w / 2; // a fat raindrop, flat enough to stand on
+      shape(c, [[-a * .3, -.24], [a * .3, -.24], [a * .82, -.17], [a, .06], [a * .86, .36], [a * .45, .58], [0, .64], [-a * .45, .58], [-a * .86, .36], [-a, .06], [-a * .82, -.17]], '#8fdcf2', { w: .055, brush: 5, in: q => { poly(q, [[-a, .3], [0, .5], [a, .2], [a, 1], [-a, 1]], '#4fa9dd', .75); poly(q, [[-a * .8, -.12], [a * .8, -.14], [a * .7, -.05], [-a * .7, -.03]], '#fff', .9); q.save(); q.translate(-a * .55, .2); q.rotate(-.5); q.scale(1, .5); disc(q, 0, 0, .15, '#fff', .8); q.restore(); disc(q, a * .5, .38, .05, '#fff', .7); } });
+      for (const x of [-.3, 0, .3]) line(c, [[x * a * 1.6, -.44], [x * a * 1.6, -.64 - (x ? 0 : .06)]], .035, '#5b9fc4'); }); continue; }
+    if (e.skin === 'wasp') { S.add(id, w + .5, 1.25, c => { const a = w / 2; c.scale(e.face, 1);
+      for (const [x, r] of [[-.3, -.5], [.12, -.25]]) shape(c, oval(x * a, -.33, .15, .32, 11, r), '#eefaff', { w: .035, brush: 0 });
+      shape(c, [[-a + .22, 0], [-a * .55, -.17], [0, -.2], [a * .3, -.17], [a * .36, .02], [a * .2, .2], [-a * .3, .22], [-a * .65, .14]], '#ffc93a', { w: .05, brush: 4, in: q => { for (const x of [-.62, -.3, .02]) poly(q, [[x * a, -.4], [x * a + .13, -.4], [x * a + .09, .4], [x * a - .05, .4]], '#3a2b3f', .95); poly(q, [[-a, .08], [a, .08], [a, .4], [-a, .4]], '#e2761f', .4); } });
+      shape(c, oval(a * .5, .02, .23, .21, 12), '#ffd95e', { w: .045 }); disc(c, a * .5 + .08, -.03, .07, '#fff'); disc(c, a * .5 + .105, -.02, .035, INK); line(c, [[a * .5 - .04, -.12], [a * .5 + .15, -.17]], .035);
+      line(c, [[a * .5 + .02, -.18], [a * .5 + .12, -.36]], .03); line(c, [[a * .5 + .1, -.15], [a * .5 + .25, -.3]], .03);
+      shape(c, [[a * .5 + .2, -.06], [a, 0], [a * .5 + .2, .1]], P.steel, { w: .04, j: 0 }); for (const x of [-.2, .05, .25]) line(c, [[x * a, .18], [x * a + .07, .36]], .035); }); continue; }
     if (e.k === 'plat') S.add(id, w + .2, .95, c => { const a = w / 2;
       for (const x of [-a * .55, a * .55]) shape(c, [[x - .11, .05], [x + .11, .05], [x + .05, .4], [x - .05, .4]], P.wood2, { w: .035 });
       shape(c, box(-a, -.2, a, .2, .06), P.wood, { w: .055, in: q => { poly(q, [[-a, .06], [a, .06], [a, .3], [-a, .3]], P.wood2, .7); poly(q, [[-a, -.2], [a, -.2], [a, -.13], [-a, -.13]], '#fff', .35); for (let x = -a + .5; x < a; x += .5) line(q, [[x, -.2], [x, .2]], .025, P.wood2); } });
