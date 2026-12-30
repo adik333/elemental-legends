@@ -1,0 +1,3 @@
+// the sound must come alive with the very first lift of a finger, under the real rules of a browser: node tests/unlock.mjs
+import { phone } from './play.mjs'; const g = await phone({ scale: 1, strict: true }), st = () => g.pg.evaluate(() => mig.stage.snd.x?.state || 'none'), log = [await st()];
+await g.down(120, 560); await g.wait(400); log.push(await st()); for (let i = 0; i < 10; i++) { await g.move(120 + i * 6, 560); await g.wait(30); } await g.up(); await g.wait(400); log.push(await st()); await g.down(150, 560); await g.wait(300); log.push(await st()); await g.up(); console.log('sound: before, held, lifted, held again:', log.join(', ')); await g.close(); process.exit(log[2] === 'running' && log[3] === 'running' ? 0 : 1);

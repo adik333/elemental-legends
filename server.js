@@ -10,13 +10,16 @@ const files = new Map();
 const add = f => { const type = TYPE[path.extname(f)]; if (type) files.set('/' + f.split(path.sep).join('/'), { file: path.join(ROOT, f), type, tag: null, zip: null }); };
 const walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (e.isFile()) add(f); } };
 add('index.html'); ['src', 'assets', 'vendor'].forEach(walk);
+// the phone game «Миг» lives next door, at /mig/
+Object.assign(TYPE, { '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }); ['index.html', 'sw.js', 'manifest.webmanifest'].forEach(f => add('mig/' + f)); ['css', 'js', 'font', 'icon'].forEach(d => walk('mig/' + d));
 
 const server = http.createServer(async (q, r) => {
   try {
     r.setHeader('X-Content-Type-Options', 'nosniff'); let p; try { p = decodeURIComponent(q.url.split('?')[0]); } catch { r.writeHead(400).end(); return; }
     if (p === '/health') { r.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
     if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405).end(); return; }
-    const f = files.get(p === '/' ? '/index.html' : p); if (!f) { r.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found'); return; }
+    if (p === '/mig') { r.writeHead(302, { Location: '/mig/' }).end(); return; }
+    const f = files.get(p === '/' || p === '/mig/' ? p + 'index.html' : p); if (!f) { r.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found'); return; }
     const text = /^text/.test(f.type); let body = null;
     if (!f.tag) { body = await fs.promises.readFile(f.file); if (text) f.zip = await gzip(body); f.tag = '"' + createHash('sha256').update(body).digest('hex').slice(0, 20) + '"'; }
     const h = { 'Content-Type': f.type, ETag: f.tag, 'Cache-Control': text ? 'no-cache' : 'public, max-age=604800', Vary: 'Accept-Encoding' };

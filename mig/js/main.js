@@ -194,6 +194,8 @@ function lead(now) {
   stage.show = on ? { x: X, y: Y } : null; ghost.style.transform = `translate(${(X - stage.cx) * stage.s - ui.offsetLeft}px, ${(Y - stage.cy) * stage.s + LIFT}px)`; ghost.style.opacity = on ? 1 : 0;
 }
 
+// phones let the sound begin only when a finger is lifted
+for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => snd.start(), true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (finger) { finger = null; stage.release(); city.light = null; } stage.rewind(false); snd.hush(true); keep(); } else { snd.hush(false); last = performance.now(); } });
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); cv.addEventListener('webglcontextrestored', () => { p.setup(); p.bound = p.tex = null; p.fb = null; stage.sheetTex = stage.landTex = stage.backTex = stage.wallTex = stage.backSk = stage.landSk = city.st = undefined; city.tex = []; city.sk = []; city.ready = false; lost = false; layout(); });
 
@@ -201,6 +203,9 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; 
   await Promise.race([Promise.all(['500 20px Shantell', '800 20px Shantell'].map(f => document.fonts.load(f, 'Миг Mig 0123'))).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
   size(true); const n = current(); requestAnimationFrame(frame); if (!done(0)) await level(0, true); else await town({});
   far = cloud(() => S, (s, more) => { S = s; store(); if (s.set.lang && s.set.lang !== lang()) { setLang(s.set.lang); document.documentElement.lang = lang(); document.title = t('title'); } snd.volume('music', s.set.music); snd.volume('fx', s.set.fx); if (more && !busy && !$('.card') && (mode === 'city' || (mode === 'level' && !stage.used && done(0) && !finger))) town({}); });
-  if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:' && !/claude/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:' && !/claude|appassets/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
-window.mig = { stage, city, level, town, climbGo, save: () => S, get climb() { return climb; }, get mode() { return mode; } };
+// the way back for the button of the phone and for Escape; false: there is nowhere to go back to, the game may be left
+function back() { if (busy) return true; const c = $('.card'), b = c && ['back', 'ok', 'more', 'town'].map(a => $(`[data-a=${a}]`, c)).find(Boolean); if (b) { b.click(); return true; } if (mode === 'city' || !done(0)) return false; town(mode === 'level' ? { at: cur } : {}); return true; }
+addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
+window.mig = { back, stage, city, level, town, climbGo, save: () => S, get climb() { return climb; }, get mode() { return mode; } };

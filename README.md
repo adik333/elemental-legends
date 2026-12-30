@@ -2,6 +2,8 @@
 
 A bright, cinematic elemental action RPG in the spirit of eastern martial-arts films and animation, played in third or first person, in English or Russian. It runs in a desktop browser. Three.js and WebGL2, plain ES modules, no build step.
 
+There is a second, separate game in this repository: [«Миг»](mig/README.md), a one-finger game for phones.
+
 ## Run it
 
 Serve this folder with any static web server and open it in a current desktop browser:

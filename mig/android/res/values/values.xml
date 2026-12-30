@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="name">Миг</string>
+  <color name="icon">#d4d1cb</color>
+  <color name="page">#f3efe6</color>
+  <style name="Mig" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen"><item name="android:windowBackground">@color/page</item><item name="android:colorPrimaryDark">@color/page</item><item name="android:navigationBarColor">@color/page</item></style>
+</resources>

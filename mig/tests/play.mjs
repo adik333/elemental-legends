@@ -1,7 +1,7 @@
 // helper for the browser tests: opens the game on a pretend phone
 import { createRequire } from 'node:module'; import { serve } from './serve.mjs'; const { chromium } = createRequire(import.meta.url)('playwright');
-export async function phone({ w = 390, h = 844, scale = 2, save, lang = 'ru-RU', touch = true, query = '', before } = {}) {
-  const s = await serve(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+export async function phone({ w = 390, h = 844, scale = 2, save, lang = 'ru-RU', touch = true, query = '', before, strict } = {}) {
+  const s = await serve(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', strict ? '--autoplay-policy=document-user-activation-required' : '--autoplay-policy=no-user-gesture-required'] });
   const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, hasTouch: touch, isMobile: touch, locale: lang }), pg = await cx.newPage(), errors = [];
   pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { if (!/GPU stall|GL Driver/.test(m.text())) errors.push(m.text()); } }); pg.on('pageerror', e => errors.push('PAGE ' + e.message)); pg.on('requestfailed', r => errors.push('FAILED ' + r.url())); pg.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
   if (save) await cx.addInitScript(q => { if (!localStorage.getItem('mig-1')) localStorage.setItem('mig-1', q); }, JSON.stringify(save));
