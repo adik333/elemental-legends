@@ -1,7 +1,7 @@
 // The town is the map. It stands still like everything else: a touch wakes it for a while, a finished level for good.
 import { MODE, Sheet } from './gl.js';
 import { PAL, common, backdrop, shape, line, oval, box, gear, hex, INK, reseed, rnd } from './art.js';
-const { obj, world, dial, glow } = MODE, PI = Math.PI, D = 16, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const { obj, world, dial, glow, lens, flat } = MODE, PI = Math.PI, D = 16, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const poly = (c, pts, fill, a = 1) => { c.globalAlpha = a; c.fillStyle = fill; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.fill(); c.globalAlpha = 1; };
 const dot = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 
@@ -29,12 +29,12 @@ function folk(c, o) { // small people in big coats
 }
 
 export class City {
-  constructor(p, sound) { this.p = p; this.snd = sound; this.sheet = new Sheet(72, 2048); this.cam = 0; this.vel = 0; this.tex = []; this.light = null; this.r = 0; this.lx = this.ly = 0; this.t = 0; this.things = LIFE.flatMap((l, k) => l.map(([kind, x, y, s, a]) => ({ kind, x, y: y + (4 - k) * D, s, a, k, t: rnd() * 5, life: 0 }))); this.grow = 0; this.fx = []; this.from = null; }
+  constructor(p, sound) { this.p = p; this.snd = sound; this.sheet = new Sheet(72, 2048); this.cam = 0; this.vel = 0; this.tex = []; this.sk = []; this.light = null; this.r = 0; this.lx = this.ly = 0; this.t = 0; this.things = LIFE.flatMap((l, k) => l.map(([kind, x, y, s, a]) => ({ kind, x, y: y + (4 - k) * D, s, a, k, t: rnd() * 5, life: 0 }))); this.grow = 0; this.fx = []; this.from = null; }
   // state: done(n), open(n), sparks(n), cur
   set(state) { this.s = state; }
   layout(W, H, dpr, top, bottom) {
     this.W = W; this.H = H; this.dpr = dpr; this.u = Math.min(W / 10, 64); this.cx = -(W / this.u - 10) / 2; this.vh = H / this.u; this.top = top / this.u; this.bot = bottom / this.u;
-    const px = clamp(this.u * dpr, 44, 104); if (this.sheet.px !== px || !this.ready) { this.sheet.px = px; this.paint(); } for (let k = 0; k < 5; k++) { this.p.drop(this.tex[k]); this.tex[k] = null; } this.scroll(0);
+    const px = clamp(this.u * dpr, 44, 104); if (this.sheet.px !== px || !this.ready) { this.sheet.px = px; this.paint(); } for (let k = 0; k < 5; k++) { this.p.drop(this.tex[k]); this.p.drop(this.sk[k]); this.tex[k] = this.sk[k] = null; } this.scroll(0);
   }
   paint() {
     const S = this.sheet; S.reset(); common(S); reseed(5); this.ready = true;
@@ -91,9 +91,16 @@ export class City {
     for (let k = 0; k < 5; k++) { let all = true; for (let i = 0; i < 10; i++) if (!s.done(k * 10 + i)) { all = false; break; } const top = (4 - k) * D; if (all && top + D + 1 > y0 && top - 5 < y1) { L.push({ x: 5, y: top + D / 2 + (k === 4 ? -2 : 0), r: k === 4 ? 13 : 9.6, all: 1 }); continue; }
       for (let i = 0; i < 10; i++) { const n = k * 10 + i, a = node(n); if (a.y < y0 || a.y > y1 || !s.done(n) || L.length > 22) continue; let r = 1.15 + .22 * s.sparks(n); if (this.from && this.from.a === n) r *= clamp((this.from.t + .7) * 2, 0, 1); L.push({ x: a.x, y: a.y, r }); } }
   }
+  // paints and sketches one part of the town when it comes near
+  part(k) {
+    const p = this.p, h = k === 4 ? D + 9 : D, vw = this.W / this.u, s = this.u * this.dpr, q = Math.min(1, 4096 / (h * s)); this.tex[k] = p.texture(backdrop(clamp(s * .6, 34, 58), 10, h, k, 3 + k), null, true); p.paper = hex(PAL[k].paper); p.ink = hex(PAL[k].ink);
+    this.sk[k] = p.bake(vw * s * q, h * s * q, { x: this.cx, y: 0, s: s * q }, null, () => { p.use(this.tex[k]); p.quad([this.cx / 10, 0, (this.cx + vw) / 10, 1], this.cx + vw / 2, h / 2, vw, h, 0, .35, 1, 1, 1, 1, world); });
+  }
   draw(cw, ch) {
+    let made = 0; for (let k = 0; k < 5; k++) { const y = (4 - k) * D, a = k === 4 ? y - 9 : y, e = this.tex[k] ? 0 : y + D < this.cam || a > this.cam + this.vh ? 9 : 1; if (e === 1 || (e === 9 && !made && this.t > .6 && !this.light && y + D + 6 > this.cam && a - 6 < this.cam + this.vh)) { this.part(k); made = 1; } }
     const p = this.p, S = this.sheet.map, s = this.s, t = this.t, vw = this.W / this.u, vh = this.vh, L = this.L || []; p.view.s = this.u * this.dpr; p.view.x = this.cx; p.view.y = this.cam; p.rev = 0; p.wash = 0; p.nl = L.length; L.forEach((l, i) => p.light(i, l.x, l.y, l.r)); const mid = clamp(4 - Math.floor((this.cam + vh / 2) / D), 0, 4); p.paper = hex(PAL[mid].paper); p.ink = hex(PAL[mid].ink); p.glow = [1, 1, 1]; p.begin(cw, ch);
-    for (let k = 0; k < 5; k++) { const y = (4 - k) * D, a = k === 4 ? y - 9 : y; if (y + D < this.cam || a > this.cam + vh) continue; const h = k === 4 ? D + 9 : D; if (!this.tex[k]) { if (this.painted) { this.p.dirty = 1; } this.tex[k] = p.texture(backdrop(clamp(this.u * this.dpr * .6, 34, 58), 10, h, k, 3 + k, { map: 1 }), null, true); this.p.gl.useProgram(this.p.p); } p.use(this.tex[k]); p.quad([this.cx / 10, 0, (this.cx + vw) / 10, 1], this.cx + vw / 2, a + h / 2, vw, h + .06, 0, .35, 1, 1, 1, 1, world); }
+    for (let k = 0; k < 5; k++) { const y = (4 - k) * D, a = k === 4 ? y - 9 : y; if (y + D < this.cam || a > this.cam + vh) continue; const h = k === 4 ? D + 9 : D; const X = this.cx, sk = this.sk[k]; p.use(sk); p.quad([0, 1, 1, 0], X + vw / 2, a + h / 2, vw, h + .06, 0, 0, 1, 1, 1, 1, flat); p.use(this.tex[k]);
+      for (const q of L) { const r = q.r + .4, l = clamp(q.x - r, X, X + vw), R = clamp(q.x + r, X, X + vw), t = clamp(q.y - r, a, a + h), b = clamp(q.y + r, a, a + h); if (R > l && b > t) p.quad([l / 10, (t - a) / h, R / 10, (b - a) / h], (l + R) / 2, (t + b) / 2, R - l, b - t, 0, 0, 1, 1, 1, 1, lens); } }
     p.use(this.st);
     for (let k = 0; k < 4; k++) { const y = (4 - k) * D; if (Math.abs(y - this.cam - vh / 2) > vh / 2 + 3) continue; const n = Math.ceil(vw / 5) + 1; for (let i = 0; i < n; i++) p.quad(S.bank, this.cx + i * 5 + Math.sin(t * .2 + i + k) * .12, y + .1 + (i % 2) * .5, 7, 2.6, 0, .8, 1, 1, 1, 1, world); }
     for (const q of this.things) if (Math.abs(q.y - this.cam - vh / 2) < vh / 2 + 4) this.thing(q, S);

@@ -191,7 +191,7 @@ function advance(L, w, e, i, s) {
   if (s.m === 9) return s;
   switch (e.k) {
     case 'plat': case 'gate': case 'saw': case 'flower': place(e, n); break;
-    case 'leaf': n.y = s.y + e.vy * DT; {
+    case 'leaf': n.y = s.y + e.vy * DT; if (e.max && n.y > e.y0 + e.max) n.y = e.y0 + e.max; {
       const f = floorUnder(L, w, n.x, e.w / 2 - 0.1, s.y + e.h / 2, n.y + e.h / 2, i);
       if (f) n.y = f.y - e.h / 2;
     } break;

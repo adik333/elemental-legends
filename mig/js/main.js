@@ -10,6 +10,7 @@ import { HINTS } from './hints.js';
 import { t, pick, chapter, setLang, lang, STORY, TIPS } from './text.js';
 
 const $ = (s, e = document) => e.querySelector(s), ui = $('#ui'), veil = $('#veil'), cv = $('#c'), KEY = 'mig-1';
+let keys = false; addEventListener('keydown', () => { keys = true; }, true); addEventListener('pointerdown', () => { keys = false; }, true); const focus = e => { if (keys) e?.focus({ preventScroll: true }); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // ---- what is remembered. Some frames give no storage: then it lives until the page is closed
 const fresh = () => ({ lv: {}, free: 0, days: {}, seen: {}, last: 0, set: { music: 1, fx: 1, buzz: 1, lift: 1, lang: '' } });
@@ -25,11 +26,12 @@ const current = () => { const i = LEVELS.findIndex((_, k) => !done(k)); return i
 
 // ---- icons, one pen
 const I = {
+  town: '<path d="M3.500 20.500v-9l4.500-4 4.500 4v9zM12.500 11V5.500l3.800-2.800 4.200 2.800v15h-8M6.800 20v-4h2.400v4M15.700 8.500h1.600M15.700 13h1.600"/>',
   back: '<path d="M15 5.5 8.2 12l7 6.6"/>', again: '<path d="M18.8 9.3A7.4 7.4 0 1 0 19.4 13"/><path d="M19.6 4.4l-.5 5.2-5-.7"/>', rewind: '<path d="M11.6 6.2 4.2 12l7.5 5.9z" fill="currentColor"/><path d="M20 6.2 12.6 12l7.5 5.9z" fill="currentColor"/>', bulb: '<path d="M9.2 16.6c0-2-3-3.200-3-6.800a5.900 5.900 0 0 1 11.700 0c0 3.600-2.900 4.800-2.900 6.800z"/><path d="M9.700 20.300h4.700"/>', gear: '<path d="M4.500 7.500h9.500M18.500 7.500h1M4.500 16.500h1M10 16.500h9.500"/><circle cx="16.200" cy="7.500" r="2.200"/><circle cx="7.800" cy="16.500" r="2.200"/>',
 };
 const ic = (k, cls, label, extra = '') => `<button class="ic ${cls}" data-a="${k}" aria-label="${label}" ${extra}><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg></button>`;
 const HAND = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M14 25V8.500a4 4 0 0 1 8 0V20l9.500 2.200c3 .7 4.600 3 4.200 6L34 38.500c-.4 3-1.600 5-3.400 6.500H16.500C13 41 8.500 35.500 5.800 31.200c-1.300-2.200-.5-4.400 1.400-5.300 2-.9 3.900-.2 5.300 1.500z"/></svg>';
-const STAR = '<path d="M12 2.600 14.800 8.800 21.500 9.600 16.500 14.200 17.900 20.900 12 17.500 6.100 20.900 7.500 14.200 2.500 9.600 9.200 8.800z"/>', star = (on, d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><g class="star ${on ? 'on' : ''}" ${d !== undefined ? `style="animation-delay:${d}s"` : ''}>${STAR}</g></svg>`;
+const STAR = '<path d="M12 1.8c1.300 5.300 3.400 7.700 10 10.200-6.600 2.500-8.700 4.900-10 10.200-1.300-5.300-3.400-7.700-10-10.200 6.600-2.500 8.700-4.900 10-10.200z"/>', star = (on, d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><g class="star ${on ? 'on' : ''}" ${d !== undefined ? `style="animation-delay:${d}s"` : ''}>${STAR}</g></svg>`;
 
 // ---- the picture
 let p; try { p = new Painter(cv); } catch (e) { console.error(e); ui.innerHTML = `<div class="nogl">${t('nogl')}</div>`; veil.classList.remove('on'); throw e; }
@@ -81,14 +83,14 @@ let cardT = 0;
 function winCard(r, best, newly) {
   if (mode !== 'level') return; const id = LEVELS[cur].id, m = total[cur], end = cur === 49; ui.replaceChildren();
   let h = ''; for (let i = 0; i < m; i++) h += star((r.sparks >> i) & 1, .15 + i * .16);
-  el(`<section class="card" role="dialog" aria-label="${pick([LEVELS[cur].ru, LEVELS[cur].en])}">${m ? `<div class="wins">${h}</div>` : ''}<h2>${pick([LEVELS[cur].ru, LEVELS[cur].en])}</h2><div class="facts"><span>${t('time')} <b>${r.time.toFixed(1)} ${t('sec')}</b></span>${best ? `<span><b>${t('record')}</b></span>` : S.lv[id].t < r.time - .05 ? `<span>${t('best')} <b>${S.lv[id].t.toFixed(1)} ${t('sec')}</b></span>` : ''}${r.clean ? `<span><b>${t('clean')}</b></span>` : ''}</div><div class="row">${ic('again', '', t('again'), 'data-b="replay"')}<button class="btn main" data-a="next">${t(end ? 'map' : 'next')}</button>${ic('back', '', t('map'))}</div></section>`);
-  const b = $('[data-a=next]'); b.dataset.newly = newly ? 1 : ''; b.focus({ preventScroll: true });
+  el(`<section class="card" role="dialog" aria-label="${pick([LEVELS[cur].ru, LEVELS[cur].en])}">${m ? `<div class="wins">${h}</div>` : ''}<h2>${pick([LEVELS[cur].ru, LEVELS[cur].en])}</h2><div class="facts"><span>${t('time')} <b>${r.time.toFixed(1)} ${t('sec')}</b></span>${best ? `<span><b>${t('record')}</b></span>` : S.lv[id].t < r.time - .05 ? `<span>${t('best')} <b>${S.lv[id].t.toFixed(1)} ${t('sec')}</b></span>` : ''}${r.clean ? `<span><b>${t('clean')}</b></span>` : ''}</div><div class="row">${ic('again', '', t('again'), 'data-b="replay"')}<button class="btn main" data-a="next">${t(end ? 'map' : 'next')}</button>${ic('town', '', t('map'))}</div></section>`);
+  const b = $('[data-a=next]'); b.dataset.newly = newly ? 1 : ''; focus(b);
 }
 function next(newly) {
   const k = Math.floor(cur / 10), last = cur % 10 === 9; if (last && !S.seen['b' + k]) { S.seen['b' + k] = 1; keep(); return town({ from: cur, tell: k }); }
   if (cur === 49) return town({}); if (newly && cur % 10 === 4) return town({ from: cur }); return level(cur + 1);
 }
-function story(k, w, then) { const c = el(`<section class="card story" role="dialog" aria-label="${chapter(k)}">${w === 'a' ? `<h2>${chapter(k)}</h2>` : ''}<p>${pick(STORY[k][w])}</p><div class="row"><button class="btn main" data-a="ok">${t('resume')}</button></div>${k === 4 && w === 'b' ? `<p class="fine">${pick(['Спасибо, что был здесь. Шрифт: Shantell Sans.', 'Thank you for being here. Typeface: Shantell Sans.'])}</p>` : ''}</section>`); $('.bar')?.setAttribute('hidden', ''); c.then = () => { c.remove(); $('.bar')?.removeAttribute('hidden'); then?.(); }; $('.btn', c).focus({ preventScroll: true }); }
+function story(k, w, then) { const c = el(`<section class="card story" role="dialog" aria-label="${chapter(k)}">${w === 'a' ? `<h2>${chapter(k)}</h2>` : ''}<p>${pick(STORY[k][w])}</p><div class="row"><button class="btn main" data-a="ok">${t('resume')}</button></div>${k === 4 && w === 'b' ? `<p class="fine">${pick(['Спасибо, что был здесь. Шрифт: Shantell Sans.', 'Thank you for being here. Typeface: Shantell Sans.'])}</p>` : ''}</section>`); $('.bar')?.setAttribute('hidden', ''); c.then = () => { c.remove(); $('.bar')?.removeAttribute('hidden'); then?.(); }; focus($('.btn', c)); }
 function hintOn() { const h = HINTS[LEVELS[cur].id]; if (!h) return; finger = null; stage.playHint(h.p); $('.bar').setAttribute('hidden', ''); el(`<div class="watch">${t('watching')}</div>`); redraw(); }
 
 // ---- the town
@@ -117,7 +119,7 @@ function climbGo(w) {
 let shown = 0; const bestOf = () => kind === 'day' ? S.days[today()] || 0 : S.free;
 function climbOver() {
   const m = climb.metres, was = bestOf(), rec = m > was; if (rec) { if (kind === 'day') { S.days = { [today()]: m }; S.free = Math.max(S.free, m); } else S.free = m; keep(); } finger = null; ui.replaceChildren();
-  el(`<section class="card" role="dialog" aria-label="${t('over')}"><h2>${t('over')}</h2><div class="num">${m}<small>${t('m')}</small></div><div class="facts">${rec ? `<span><b>${t('record')}</b></span>` : `<span>${t('best')} <b>${was} ${t('m')}</b></span>`}</div>${kind === 'day' ? `<div class="row mid"><button class="btn quiet" data-a="copy">${t('copy')}</button></div>` : ''}<div class="row"><button class="btn main" data-a="more">${t('again')}</button>${ic('back', '', t('map'))}</div></section>`); $('[data-a=more]').focus({ preventScroll: true });
+  el(`<section class="card" role="dialog" aria-label="${t('over')}"><h2>${t('over')}</h2><div class="num">${m}<small>${t('m')}</small></div><div class="facts">${rec ? `<span><b>${t('record')}</b></span>` : `<span>${t('best')} <b>${was} ${t('m')}</b></span>`}</div>${kind === 'day' ? `<div class="row mid"><button class="btn quiet" data-a="copy">${t('copy')}</button></div>` : ''}<div class="row"><button class="btn main" data-a="more">${t('again')}</button>${ic('town', '', t('map'))}</div></section>`); focus($('[data-a=more]'));
 }
 async function copy(b) { const d = String(today()), s = t('share').replace('{d}', `${d.slice(6)}.${d.slice(4, 6)}`).replace('{m}', bestOf()); try { await navigator.clipboard.writeText(s); b.textContent = t('copied'); } catch { const i = document.createElement('input'); i.className = 'copybox'; i.readOnly = true; i.value = s; b.parentNode.replaceWith(i); i.select(); } }
 
@@ -134,7 +136,7 @@ ui.addEventListener('click', e => {
   if (b.dataset.l) { S.set.lang = b.dataset.l; setLang(S.set.lang); document.documentElement.lang = lang(); document.title = t('title'); keep(); return settings(); }
   if (b.dataset.b === 'replay') return level(cur);
   switch (a) {
-    case 'back': return town(mode === 'level' ? { at: cur } : {});
+    case 'town': case 'back': return town(mode === 'level' ? { at: cur } : {});
     case 'again': stage.reset(); snd.sleep(); redraw(); return;
     case 'bulb': return hintOn();
     case 'next': return next(!!b.dataset.newly);
@@ -192,7 +194,7 @@ function lead(now) {
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (finger) { finger = null; stage.release(); city.light = null; } stage.rewind(false); snd.hush(true); keep(); } else { snd.hush(false); last = performance.now(); } });
-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); cv.addEventListener('webglcontextrestored', () => { p.setup(); p.bound = p.tex = null; stage.sheetTex = stage.landTex = stage.backTex = stage.wallTex = city.st = undefined; city.tex = []; city.ready = false; lost = false; layout(); });
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); cv.addEventListener('webglcontextrestored', () => { p.setup(); p.bound = p.tex = null; p.fb = null; stage.sheetTex = stage.landTex = stage.backTex = stage.wallTex = stage.backSk = stage.landSk = city.st = undefined; city.tex = []; city.sk = []; city.ready = false; lost = false; layout(); });
 
 (async () => {
   await Promise.race([Promise.all(['500 20px Shantell', '800 20px Shantell'].map(f => document.fonts.load(f, 'Миг Mig 0123'))).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);

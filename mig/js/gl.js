@@ -36,18 +36,19 @@ void main(){
     vec3 c=mix(vec3(.13,.10,.20),vec3(.05,.035,.09),clamp(y+.2*nz(vec2(x,y)*.3+uTime*.02),0.,1.)); o=vec4(c,1.)*max(m,sm)*vCol.a; return; }
   vec2 uv=vUv; if(uWash>0.){ float b=floor(gl_FragCoord.y/7.); uv.x+=(nz(vec2(b*.037,uTime*3.))-.5)*.006*uWash; }
   vec4 t=texture(uTex,uv); if(t.a<.004) discard; vec3 c=t.rgb/t.a*vCol.rgb;
+  if(vMode>6.5){ if(uWash>0.){ float g=dot(c,vec3(.3,.59,.11)); c=mix(c,mix(vec3(.24,.18,.42),vec3(.93,.88,1.),g),uWash*.8)*(1.-.10*uWash*step(.5,fract(gl_FragCoord.y/6.))); } o=vec4(c,1.)*t.a*vCol.a; return; }   // a sketch made beforehand
   if(vMode>2.5&&vMode<3.5){ o=vec4(c*t.a*vCol.a, vLife*t.a*vCol.a); return; }    // glow: life says how solid it is
   vec2 l=vMode>.5?lit(vP):vec2(vLife,0.);
   if(vMode>4.5&&vMode<5.5) l=vec2(max(vLife,lit(vP).x),0.);
   if(vMode<.5){ float n=nz(vP*.4); l.x=smoothstep(0.,1.,clamp(vLife*1.6-n*.6,0.,1.)); }
-  if(vMode>5.5){ float q=l.x; vec3 cc=mix(c,c*c*1.02,l.y*.75); if(uRev>0.) cc=mix(cc,vec3(dot(cc,vec3(.4,.5,.1)))*vec3(.92,.78,1.22)+vec3(.05,.0,.1),uRev*.55); o=vec4(cc,1.)*q; return; }
-  vec3 s=sketch(c,vP,vMode<.5?.75:vMode<1.5?vLife:0.), col=c; col=mix(col,col*col*1.02,l.y*.75);                  // pigment gathers at the wet edge
+  if(vMode>5.5){ float q=l.x; vec3 cc=mix(c,c*c*1.02,l.y*.75); if(uRev>0.) cc=mix(cc,vec3(dot(cc,vec3(.4,.5,.1)))*vec3(.92,.78,1.22)+vec3(.05,.0,.1),uRev*.55); o=vec4(cc,1.)*q*t.a; return; }
+  vec3 col=c, s=l.x<.999?sketch(c,vP,vMode<.5?.75:vMode<1.5?vLife:0.):c; col=mix(col,col*col*1.02,l.y*.75);                  // pigment gathers at the wet edge
   if(uRev>0.) col=mix(col,vec3(dot(col,vec3(.4,.5,.1)))*vec3(.92,.78,1.22)+vec3(.05,.0,.1),uRev*.55);
   col=mix(s,col,l.x);
   if(uWash>0.){ float g=dot(col,vec3(.3,.59,.11)); col=mix(col,mix(vec3(.24,.18,.42),vec3(.93,.88,1.),g),uWash*.8); col*=1.-.10*uWash*step(.5,fract(gl_FragCoord.y/6.)); }
   o=vec4(col,1.)*t.a*vCol.a; }`;
 
-export const MODE = { obj: 0, world: 1, dial: 2, glow: 3, dark: 4, both: 5 };
+export const MODE = { obj: 0, world: 1, dial: 2, glow: 3, dark: 4, both: 5, lens: 6, flat: 7 };
 const FL = 10, MAXQ = 3000;
 
 export class Painter {
@@ -95,8 +96,15 @@ export class Painter {
     const w = mirror ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE; g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, w); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, w); return t;
   }
   drop(t) { if (t) this.gl.deleteTexture(t); }
-  begin(w, h) {
-    const g = this.gl; g.viewport(0, 0, w, h); g.clearColor(this.paper[0], this.paper[1], this.paper[2], 1); g.clear(g.COLOR_BUFFER_BIT); g.useProgram(this.p); g.bindVertexArray(this.vao);
+  // draws something once into a picture of its own. Such a picture stands on its head: use uv [0, 1, 1, 0]
+  bake(w, h, view, old, draw) {
+    const g = this.gl, t = old || g.createTexture(), keep = [this.view, this.nl, this.wash, this.rev]; w = Math.max(1, Math.min(4096, Math.round(w))); h = Math.max(1, Math.min(4096, Math.round(h))); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
+    const f = this.fb && g.isFramebuffer(this.fb) ? this.fb : (this.fb = g.createFramebuffer()); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0);
+    this.view = view; this.nl = 0; this.wash = this.rev = 0; this.tex = null; this.begin(w, h, true); draw(); this.flush(); g.bindFramebuffer(g.FRAMEBUFFER, null); [this.view, this.nl, this.wash, this.rev] = keep; this.tex = this.bound = null; return t;
+  }
+  begin(w, h, clear) {
+    const g = this.gl; g.viewport(0, 0, w, h); if (clear) g.clearColor(0, 0, 0, 0); else g.clearColor(this.paper[0], this.paper[1], this.paper[2], 1); g.clear(g.COLOR_BUFFER_BIT); g.useProgram(this.p); g.bindVertexArray(this.vao);
     const u = this.u, v = this.view; g.uniform4f(u.uView, v.x, v.y, v.s, 0); g.uniform2f(u.uRes, w, h); g.uniform1i(u.uTex, 0); g.uniform1i(u.uNoise, 1);
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.noise); g.activeTexture(g.TEXTURE0);
     g.uniform4fv(u.uLights, this.lights); g.uniform1i(u.uN, this.nl); g.uniform1f(u.uTime, this.time % 1000); g.uniform1f(u.uRev, this.rev); g.uniform1f(u.uWash, this.wash); g.uniform1f(u.uPx, 1 / v.s);

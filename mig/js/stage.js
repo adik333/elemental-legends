@@ -3,7 +3,7 @@ import { DT, COLS, init, step, drift, boxOf, gone, tileAt, iceLeft, fireOn, hear
 import { MODE, Sheet } from './gl.js';
 import { PAL, common, things, terrain, backdrop, hex, INK, spriteId } from './art.js';
 
-const { obj, world, dial, glow, dark, both } = MODE, PI = Math.PI;
+const { obj, world, dial, glow, dark, lens, flat } = MODE, PI = Math.PI;
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const C = { white: [1, 1, 1], ink: hex(INK), spark: hex('#ffcf3a'), fire: hex('#ff7a2e'), smoke: hex('#8a819c'), ice: hex('#bff0ff'), dust: hex('#f2e6d2'), violet: hex('#9a6bf0'), red: hex('#ff5a4d') };
 
@@ -41,7 +41,10 @@ export class Stage {
       if (this.l < 0) this.wallTex = this.p.texture(terrain(px, x => side(x) ? 1 : 0, this.l, 0, this.rr, 10, this.ch, 4), this.wallTex, true);
     }
     const bk = clamp(px * .5, 30, 60) * (vw > 16 ? .8 : 1); this.bh = this.endless ? 2.2 : 1; this.backTex = this.p.texture(backdrop(bk, vw, vh * this.bh, this.ch, this.opt.seed || 1), this.backTex);
-    this.p.paper = hex(this.P.paper); this.p.ink = hex(this.P.ink);
+    const p = this.p; p.paper = hex(this.P.paper); p.ink = hex(this.P.ink);
+    // the pencil world does not move, so it is drawn once
+    const u = this.s * this.dpr, bw = vw, bh = vh * this.bh, k = Math.min(1, 4096 / (bh * u)); this.backSk = p.bake(bw * u * k, bh * u * k, { x: 0, y: 0, s: u * k }, this.backSk, () => { p.use(this.backTex); p.quad([0, 0, 1, 1], bw / 2, bh / 2, bw, bh, 0, 0, 1, 1, 1, 1, world); });
+    if (!this.endless) { const w = this.rr - this.l, h = this.b - this.t, q = Math.min(1, 4096 / Math.max(w * u, h * u)); this.landSk = p.bake(w * u * q, h * u * q, { x: this.l, y: this.t, s: u * q }, this.landSk, () => { p.use(this.landTex); p.quad([0, 0, 1, 1], this.l + w / 2, this.t + h / 2, w, h, 0, .7, 1, 1, 1, 1, world); }); }
   }
 
   // ---- the finger. x, y in pixels of the page
@@ -137,7 +140,7 @@ export class Stage {
     if (this.wave) p.light(n++, L.exit.x, L.exit.y, this.wave); if (w.pulse > 0 && this.light) p.light(n++, 5, 8 + this.camY, 14 * Math.min(1, w.pulse / 14)); p.nl = n;
     p.glow = this.wash > .1 || w.rev ? [.72, .5, 1] : hex(this.P.glow); p.begin(cw, ch);
     const vw = this.W / this.s, vh = this.H / this.s, bs = 1 / this.bh, bo = this.endless ? (1 - bs) * Math.exp(Math.min(0, this.camY + 8) / 90) : 0, U = [0, bo, 1, bo + bs];
-    p.use(this.backTex); p.quad(U, this.cx + vw / 2, this.cy + this.camY + vh / 2, vw * 1.02, vh * 1.02, 0, .0, 1, 1, 1, 1, world);
+    p.use(this.backSk); p.quad([0, 1 - U[1], 1, 1 - U[3]], this.cx + vw / 2, this.cy + this.camY + vh / 2, vw * 1.02, vh * 1.02, 0, 0, 1, 1, 1, 1, flat);
     // pencil far away is paler than pencil close by
     p.use(this.sheetTex); p.quad(S.white, this.cx + vw / 2, this.cy + this.camY + vh / 2, vw * 1.1, vh * 1.1, 0, 1, ...p.paper, .5 * (1 - Math.min(1, this.wave / 20)), obj);
     if (this.r > 0 || this.wave) { p.use(this.backTex); this.lens(U, vw, vh); p.use(this.sheetTex); }
@@ -145,7 +148,7 @@ export class Stage {
     if (!this.endless) {
       for (const q of this.pits) { p.quad([q.x, -.5, q.x + q.n, q.top ? 1.02 : 1], q.x + q.n / 2, q.y + .26 - (q.top ? 0 : .0), q.n + .2, 1.52, 0, 1, 1, q.top ? 1 : 0, 1, 1, dark); if (q.down) p.quad([q.x, 1, q.x + q.n, 6], q.x + q.n / 2, q.y + 1 + (this.b - q.y) / 2, q.n + .2, this.b - q.y, 0, 1, 1, 0, 1, 1, dark); }
       if (L.exit) this.door(S);
-      p.use(this.landTex); p.quad([0, 0, 1, 1], (this.l + this.rr) / 2, (this.t + this.b) / 2, this.rr - this.l, this.b - this.t, 0, .7, 1, 1, 1, 1, world); p.use(this.sheetTex);
+      p.use(this.landSk); p.quad([0, 1, 1, 0], (this.l + this.rr) / 2, (this.t + this.b) / 2, this.rr - this.l, this.b - this.t, 0, 0, 1, 1, 1, 1, flat); if (this.r > 0 || this.wave) { p.use(this.landTex); this.cut([0, 0, 1, 1], this.l, this.t, this.rr - this.l, this.b - this.t); } p.use(this.sheetTex);
       for (let i = 0; i < L.cracks.length; i++) if (!((w.br >> i) & 1)) { const q = L.cracks[i]; p.quad(S.crack, q.x + .5, q.y + .5, 1.12, 1.12, 0, .5, 1, 1, 1, 1, world); }
     }
     else {
@@ -160,8 +163,11 @@ export class Stage {
     if (this.state === 'hint' && this.light) { p.quad(S.soft, this.lx, this.ly + .1, 1.3, 1.3, 0, .1, 1, 1, 1, .8, glow); p.quad(S.ring, this.lx, this.ly, .8, .8, 0, .6, 1, 1, 1, 1, glow); }
     p.flush();
   }
-  lens(U, vw, vh) { const p = this.p, y0 = this.cy + this.camY; const cut = (x, y, r) => { r += .4; const l = clamp((x - r - this.cx) / vw, 0, 1), rr = clamp((x + r - this.cx) / vw, 0, 1), t = clamp((y - r - y0) / vh, 0, 1), b = clamp((y + r - y0) / vh, 0, 1); if (rr <= l || b <= t) return; p.quad([l, U[1] + t * (U[3] - U[1]), rr, U[1] + b * (U[3] - U[1])], this.cx + (l + rr) / 2 * vw, y0 + (t + b) / 2 * vh, (rr - l) * vw, (b - t) * vh, 0, 0, 1, 1, 1, 1, 6); };
-    const l = p.lights; for (let i = 0; i < p.nl; i++) cut(l[i * 4], l[i * 4 + 1], l[i * 4 + 2]); }
+  lens(U, vw, vh) { this.cut(U, this.cx, this.cy + this.camY, vw, vh); }
+  // the painted side of a picture, only where the light is
+  cut(U, X, Y, W, H) {
+    const p = this.p, a = p.lights; for (let i = 0; i < p.nl; i++) { const x = a[i * 4], y = a[i * 4 + 1], r = a[i * 4 + 2] + .4, l = clamp((x - r - X) / W, 0, 1), q = clamp((x + r - X) / W, 0, 1), t = clamp((y - r - Y) / H, 0, 1), b = clamp((y + r - Y) / H, 0, 1); if (q <= l || b <= t) continue; p.quad([U[0] + l * (U[2] - U[0]), U[1] + t * (U[3] - U[1]), U[0] + q * (U[2] - U[0]), U[1] + b * (U[3] - U[1])], X + (l + q) / 2 * W, Y + (t + b) / 2 * H, (q - l) * W, (b - t) * H, 0, 0, 1, 1, 1, 1, lens); }
+  }
   dial(x, y, a) { const p = this.p, R = this.r; if (R < .3) return; const s = R * 2.5; p.quad([0, 0, 1, 1], x, y, s, s, 0, R, this.ringT % 1 + 1, 1, 1, a * Math.min(1, R / this.L.R * 1.2), dial); }
   door(S) {
     const p = this.p, e = this.L.exit, near = 1 - clamp((Math.hypot(this.w.h.x - e.x, this.w.h.y - e.y) - .5) / 1.6, 0, 1), open = this.state === 'won' ? 1 : near; const y = e.y - .23;
