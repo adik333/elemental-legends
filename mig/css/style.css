@@ -41,6 +41,7 @@ button { font: inherit; color: inherit; pointer-events: auto; cursor: pointer; t
 .title { left: 0; right: 0; top: calc(var(--t) + 7%); text-align: center; pointer-events: none; transition: opacity .7s ease, transform .7s ease; text-shadow: 0 0 6px var(--page), 0 0 12px var(--page); }
 .title h1 { margin: 0; font-weight: 800; font-size: min(27vw, 128px); line-height: .92; letter-spacing: -.02em; }
 .title p { margin: 10px 0 0; font-size: 20px; line-height: 1.3; white-space: pre-line; font-weight: 500; }
+:lang(en) .title p { margin-top: 24px; }
 .title.off { opacity: 0; transform: translateY(-14px); }
 .finger { width: 58px; height: 70px; margin: -8px 0 0 -26px; left: 0; top: 0; pointer-events: none; transition: opacity .25s; }
 .finger svg { width: 58px; height: 70px; fill: var(--paper); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }

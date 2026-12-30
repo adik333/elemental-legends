@@ -153,7 +153,7 @@ ui.addEventListener('click', e => {
 });
 
 // ---- the finger. On glass the light goes a little above it, so that nothing is hidden
-let finger = null, hold = null; const LIFT = 54;
+let finger = null, hold = null; const LIFT = 54, coarse = matchMedia('(pointer: coarse)');
 cv.addEventListener('pointerdown', e => {
   if (finger || busy || (e.pointerType === 'mouse' && e.button)) return; e.preventDefault(); snd.start(); try { cv.setPointerCapture(e.pointerId); } catch { /* gone already */ } hold = null;
   const lift = e.pointerType === 'touch' && S.set.lift ? LIFT : 0; finger = { id: e.pointerId, x: e.clientX, y: e.clientY, lift };
@@ -191,7 +191,7 @@ function frame(now, once) {
 // the ghost of a finger on the first screen shows the only thing there is to know
 function lead(now) {
   const u = (now / 3000) % 1, on = u > .06 && u < .8, k = Math.min(1, u / .72), e = k * k * (3 - 2 * k), w = stage.w.h, X = w.x + .5 + 3.3 * e, Y = w.y - 1 - e * .7;
-  stage.show = on ? { x: X, y: Y } : null; ghost.style.transform = `translate(${(X - stage.cx) * stage.s - ui.offsetLeft}px, ${(Y - stage.cy) * stage.s + LIFT}px)`; ghost.style.opacity = on ? 1 : 0;
+  stage.show = on ? { x: X, y: Y } : null; ghost.style.transform = `translate(${(X - stage.cx) * stage.s - ui.offsetLeft}px, ${(Y - stage.cy) * stage.s + (coarse.matches && S.set.lift ? LIFT : 8)}px)`; ghost.style.opacity = on ? 1 : 0;
 }
 
 // phones let the sound begin only when a finger is lifted
