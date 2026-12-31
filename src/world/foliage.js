@@ -22,7 +22,7 @@ export function plantRing(ter, N, o) {
   const u = { ...ter.gu, tPl: { value: PLANT.card } }; if (fl) u.uF = { value: o.flowers.map(c => new THREE.Color(c)) };
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .82, alphaTest: .4 }); m.alphaToCoverage = !!o.a2c;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif(gl_FragColor.a>.4)gl_FragColor.a=8.;'); Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec3 off;uniform sampler2D tHm,tScar;uniform float uTime,uGH;uniform vec3 uCam,uWind;uniform vec2 uFw;uniform float uRift;varying float vNt;varying vec2 vPu;varying vec4 vG;varying float vCell;${NOISE}${HM(ter.half, ter.cell, N)}`)
       .replace('#include <beginnormal_vertex>', `
