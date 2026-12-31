@@ -15,6 +15,20 @@ export const STYLE = {
 export const FULL = { fireball: [m('kickJ', { hop: 5.6, limb: 'LF', full: 1 })], rock: [A('leap')], water: [m('flowW', { hand: 'open' })], bolt: [m('back', { hop: 7.8, sp: .88, full: 1, hand: 'point' }), m('cutR', { hand: 'point', s: -1 })] };
 /** How each art stands while it waits for its moment. */
 export const STAND = { fire: 'sFire', earth: 'sEarth', water: 'sWater', air: 'sAir', storm: 'sStorm' }, HAND = { fire: 'fist', earth: 'claw', water: 'cup', air: 'open', storm: 'blade' };
+/** The guard of each art, laid over the stance. Every line of the body belongs to its element. t: clock. Arms: [upper, fore, hand], x to the left of the hero, y up, z forward. sink: how deep the hips sit; wide, long: how far the feet part; sp: spine [bend, turn]. */
+const S1 = Math.sin, C1 = Math.cos;
+export const GUARD = {
+  // one fist out like a spear, the other loaded at the hip; a coiled spring that breathes
+  fire: t => { const b = S1(t * 3.1) * .03; return { L: [[.20, -.42 + b, .88], [-.16, .52, .86], [0, .5, .9]], R: [[-.46, -.86, -.22], [.22, .16 + b, 1], [.1, .1, 1]], sink: .09 + b * .5, wide: .03, long: .10, sp: [.05, -.24] }; },
+  // both hands never stop: they carry an unseen wave round and round
+  water: t => { const a = t * 1.35, s = S1(a), c = C1(a); return { L: [[.34 + .14 * c, -.38 + .22 * s, .84], [-.10 - .34 * c, .18 + .42 * s, .86], [-.2 * c, .5 - .5 * s, .7]], R: [[-.40 + .14 * c, -.62 - .20 * s, .55], [.12 - .34 * c, .05 - .38 * s, .92], [.2 * c, .3 + .5 * s, .8]], sink: .10 + .025 * S1(a * 2), wide: .05, long: .06, sp: [.02 + .03 * s, .16 * c] }; },
+  // a horse stance cut from rock: elbows in, fists down and forward, nothing moves but the breath
+  earth: t => { const b = S1(t * 1.5) * .02; return { L: [[.50, -.84, .18], [.10, -.10 + b, 1], [0, -.05, 1]], R: [[-.50, -.84, .18], [-.10, -.10 + b, 1], [0, -.05, 1]], sink: .23 + b, wide: .19, long: -.06, sp: [.06, 0] }; },
+  // on the toes, side on, open palms on a circle; the weight drifts like a leaf
+  air: t => { const a = t * 1.05, s = S1(a), c = C1(a); return { L: [[.62 + .10 * s, -.10 + .10 * c, .78], [.02, .42 + .10 * s, .92], [-.05, 1, .35]], R: [[-.80, -.36 - .08 * c, -.30], [-.42, .52 - .10 * s, .30], [-.3, .9, .2]], sink: .02 + .02 * s, wide: -.02, long: .05, sp: [-.05, -.30 + .06 * s] }; },
+  // two fingers aim, the other hand is drawn back overhead like a sting
+  storm: t => { const j = S1(t * 17) * S1(t * 5.3) * .025; return { L: [[.24, -.10 + j, .97], [-.04, .14, 1], [0, .1, 1]], R: [[-.86, .34, -.22], [.10 + j, .92, .42], [.2, .3, 1]], sink: .06, wide: .0, long: .12, sp: [-.02, -.34] }; },
+};
 /** Projectiles wait for the arm or the leg to be thrown out, so that the art leaves the body with the blow. */
 export const LEAD = { fireball: .1, rock: .1, water: .11, bolt: .07, lightning: .08 };
 /** Dodges and mid-air tricks. */
