@@ -1,4 +1,5 @@
 // Set dressing for the six realms: groves, lanterns, markets, boats, far landmarks and wildlife. Uses its own dice so gameplay layout never shifts.
+import { ferries, dragonKite } from './festival.js';
 import * as THREE from 'three';
 import * as K from './kit.js';
 import { streamMat } from './lava.js';
@@ -77,4 +78,12 @@ const REALM = {
   },
   9(L) { vista(L, 1.0, 236, 1.2); vista(L, 2.3, 232, 1.1); K.stoneLantern(L, -10, 134, 1.2); K.stoneLantern(L, 10, 134, 1.2); [[-150, 120, -210, 22, 0xffb04a], [170, 140, -160, 26, 0x7ce04a], [-190, 96, 60, 18, 0xff8ab0]].forEach(([x, y, z, s, c], i) => skyIsland(L, x, y, z, s, i + 31, c, i % 2 ? 'pine' : 'broad')); L.group.add(birds(18, { c: [40, 60, 40], col: 0xffffff, tip: 0x5a4a60 }), butterflies(16, [0xffb84a, 0x8ad8ff, 0xffffff, 0xff7a5a])); },
 };
-export function dress(L) { const r = L.r; L.r = rng(4000 + L.def.id); REALM[L.def.id]?.(L); L.r = r; }
+/** Silk ferries and dragon kites over the other realms: [R, y, angle, speed, colour, size] and [x, z, height, colours]. */
+const SKY = {
+  1: [[[96, 66, .4, 3.2, 0xd8483a, 1.3], [170, 84, 2.2, -3, 0x3a78c8, 1.5], [215, 104, 3.9, 3.4, 0xe8902a, 1.7], [140, 112, 5.3, -2.6, 0x3aa87a, 1.2]], [[-30, 70, 34, 0xe03a2a, 0xffc23a], [52, -20, 38, 0x2a8ae0, 0xf4f0e0]]],
+  2: [[[150, 72, 1.1, 3, 0xe8902a, 1.3], [205, 92, 3.8, -3.2, 0x8a5ab8, 1.5]], [[18, -52, 32, 0xe03a2a, 0xffd84a]]],
+  3: [[[150, 96, .9, 3, 0xf0b43a, 1.4], [200, 120, 3.6, -3, 0x3aa8a8, 1.6]], []],
+  4: [[[130, 58, .3, 3, 0x3a78c8, 1.3], [185, 80, 2.6, -3.2, 0xf08ab0, 1.5], [105, 88, 4.6, 2.4, 0xe8a83a, 1.1]], [[-24, 60, 30, 0x2a8ae0, 0xffffff], [34, -40, 34, 0xe87ab0, 0xfff0d0]]],
+  9: [[[210, 116, .8, 3.4, 0xd8483a, 1.6], [260, 138, 3.4, -3.4, 0x3aa87a, 1.8]], [[-8, 128, 30, 0xe03a2a, 0xffc23a]]],
+};
+export function dress(L) { const r = L.r; L.r = rng(4000 + L.def.id); REALM[L.def.id]?.(L); const S = SKY[L.def.id]; if (S && L.q.grass >= .5) { ferries(L, S[0].map(([R, y, a, w, c, s]) => ({ R, y, a, w, c, s }))); for (const [x, z, h, a, b] of S[1]) dragonKite(L, x, z, h, a, b); } L.r = r; }
