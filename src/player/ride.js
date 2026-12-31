@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { G } from '../core/shaderlib.js';
 import { PAL, T } from '../fx/fx.js';
 import { LAYER } from '../core/pipeline.js';
-import { Tube, windMat } from './spells.js';
+import { windMat } from './spells.js';
+import { Tube } from '../fx/ink.js';
 import { V, rand, clamp, damp, lerp, TAU } from '../core/util.js';
 
 export class Ride {

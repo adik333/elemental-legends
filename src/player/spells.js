@@ -5,26 +5,24 @@ import { LAYER } from '../core/pipeline.js';
 import { PAL, T } from '../fx/fx.js';
 import { rockGeo, spikeGeo, limbGeo } from '../world/geo.js';
 import { wind, GALE } from '../fx/wind.js';
+import { Tube, strokeMats } from '../fx/ink.js';
 import { orbit } from './terra.js';
 import { triMat } from '../world/textures.js';
 import { V, rand, clamp, lerp, ease, TAU, smooth, damp, HUE } from '../core/util.js';
 
 const UP = V(0, 1, 0), tmp = V(), tmp2 = V();
-/** Glass-like moving water used by orbs, whips, waves and shields. */
+/** Water as an animator draws it: deep, middle and pale blue in flat patches, streaks that run with the current, white foam and an inked rim. */
 export function waterMat(shared, o = {}) {
-  return new THREE.ShaderMaterial({ uniforms: { ...atmosUniforms(), ...shared, uMoon: G.uMoon, uAmp: { value: o.amp ?? .3 }, uA: { value: o.alpha ?? 1 }, uIce: { value: 0 }, uHeal: { value: 0 } }, transparent: true, side: o.side ?? THREE.DoubleSide, depthWrite: false,
-    vertexShader: `varying vec3 vN,vW,vV;varying vec2 vUv;uniform float uTime,uAmp;${NOISE}void main(){vUv=uv;vec3 p=position;vec3 wp=(modelMatrix*vec4(p,1.)).xyz;float d=vn3(wp*1.9+vec3(0.,-uTime*3.,uTime*2.))-.5;float e=vn3(wp*4.7+uTime*3.)-.5;float f=vn3(wp*11.-uTime*4.)-.5;p+=normal*(d+e*.4+f*.12)*uAmp;vN=normalize(normalMatrix*(normal+vec3(e+f*.6,d-f*.4,-e+f*.5)*1.25));vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;vec4 v=viewMatrix*w;vV=v.xyz;gl_Position=projectionMatrix*v;}`,
-    fragmentShader: `varying vec3 vN,vW,vV;varying vec2 vUv;uniform float uTime,uA,uIce,uMoon,uHeal;uniform sampler2D tSceneColor;uniform vec2 uScreen;${NOISE}${ATMOS_PARS}
-     void main(){vec3 V=normalize(-vV);vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;
-      float r1=vn3(vW*7.+vec3(0.,-uTime*6.,uTime*2.)),r2=vn3(vW*17.+vec3(uTime*3.,-uTime*9.,0.));N=normalize(N+vec3(r1-.5,r2-.5,0.)*.42);
-      vec2 uv=gl_FragCoord.xy/uScreen;vec3 r=texture2D(tSceneColor,uv-N.xy*.085).rgb;if(any(isnan(r)))r=vec3(0.);r=min(r,vec3(60.));float nv=clamp(dot(V,N),0.,1.),f=.03+.97*pow(1.-nv,3.6);
-      vec3 R=reflect(normalize(vW-cameraPosition),normalize((vec4(N,0.)*viewMatrix).xyz));vec3 env=skyBase(vec3(R.x,abs(R.y),R.z));vec3 L=normalize((viewMatrix*vec4(uSunDir,0.)).xyz),am=uHorizon*.55+uZenith*.45+uSunCol*.25;
-      vec3 body=vec3(.015,.36,.60)*am;vec3 c=mix(r*vec3(.42,.86,1.02),body,.40+.18*nv);c+=vec3(.02,.55,.62)*uSunCol*pow(clamp(dot(-V,L)*.5+.5,0.,1.),2.)*.42*(1.-nv*.4);
-      float ca=1.-abs(vn3(vW*5.+vec3(0.,-uTime*3.,uTime))*2.-1.);c+=vec3(.35,.95,1.)*pow(ca,9.)*.55*am;
-      c=mix(c,env*1.1+.05,f*.85);float fo=smoothstep(.60,.94,r1*.60+r2*.52);float ed=pow(1.-nv,3.);c=mix(c,vec3(.92,.98,1.)*(am*1.15+.10),clamp(fo*.72+ed*.30*r2*1.6,0.,1.));
-      float sp=pow(max(dot(N,normalize(L+V)),0.),130.);c+=sp*(uSunCol+.5)*7.+pow(max(dot(N,normalize(L+V)),0.),24.)*uSunCol*.35;
-      c+=uMoon*(vec3(.10,.55,1.25)*(.35+ca*ca*1.3+ed*1.5)+vec3(.8,1.,1.3)*fo*.6);c+=uHeal*(vec3(.25,1.2,1.35)*(.5+ca*ca*2.+ed*1.6));
-      c=mix(c,mix(vec3(.35,.62,.8),vec3(.95),f)*(uHorizon+uZenith*.5+.3)+sp*4.,uIce*.8);gl_FragColor=vec4(c,uA*(.88+.12*f));}` });
+  return new THREE.ShaderMaterial({ uniforms: { ...atmosUniforms(), ...shared, uMoon: G.uMoon, uAmp: { value: o.amp ?? .3 }, uA: { value: o.alpha ?? 1 }, uIce: { value: 0 }, uHeal: { value: 0 }, uInk: { value: o.ink ?? 1 }, uFlow: { value: o.flow ?? 0 }, uSee: { value: o.see ?? .16 }, uFoam: { value: o.foam ?? 0 } }, transparent: true, side: o.side ?? THREE.DoubleSide, depthWrite: o.solid ?? true,
+    vertexShader: `varying vec3 vN,vW,vV;varying vec2 vUv;uniform float uTime,uAmp;${NOISE}void main(){vUv=uv;vec3 p=position;vec3 wp=(modelMatrix*vec4(p,1.)).xyz;float d=vn3(wp*1.9+vec3(0.,-uTime*3.,uTime*2.))-.5;float e=vn3(wp*4.7+uTime*3.)-.5;p+=normal*(d+e*.45)*uAmp;vN=normalize(normalMatrix*(normal+vec3(e,d,-e)*.55));vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;vec4 v=viewMatrix*w;vV=v.xyz;gl_Position=projectionMatrix*v;}`,
+    fragmentShader: `varying vec3 vN,vW,vV;varying vec2 vUv;uniform float uTime,uA,uIce,uMoon,uHeal,uInk,uFlow,uSee,uFoam;uniform sampler2D tSceneColor;uniform vec2 uScreen;${NOISE}${ATMOS_PARS}
+     void main(){vec3 V=normalize(-vV),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=clamp(dot(V,N),0.,1.);vec3 L=normalize((viewMatrix*vec4(uSunDir,0.)).xyz);
+      vec3 q=uFlow>0.?vec3(cos(vUv.x*6.2832)*1.5,sin(vUv.x*6.2832)*1.5,vUv.y*uFlow+uTime*5.):uFlow<0.?vec3(vUv.x*46.+sin(vUv.y*6.+vUv.x*9.+uTime*2.)*1.1,vUv.y*2.1+uTime*3.4,uTime*.8):vW*1.7+vec3(0.,-uTime*3.4,uTime*1.2);float r1=vn3(q),r2=vn3(q*vec3(2.3,2.3,1.9)+7.);
+      float t=(dot(N,L)*.5+.5)*.62+(r1-.5)*.95+(r2-.5)*.35+.16;if(uFlow<0.)t=.30+(r1-.5)*1.25+(r2-.5)*.55+.34*smoothstep(1.,.15,vUv.y)+(dot(N,L))*.10;vec3 c=vec3(.012,.115,.40);c=mix(c,vec3(.03,.36,.86),smoothstep(.29,.33,t));c=mix(c,vec3(.24,.76,1.12),smoothstep(.60,.64,t));
+      float fo=smoothstep(.84,.88,r2*.62+r1*.42+(1.-nv)*.16+uFoam+uMoon*.03+(uFlow<0.?smoothstep(.40,.04,vUv.y)*.75+smoothstep(.86,1.,vUv.y)*.5-.10:0.));c=mix(c,vec3(1.05,1.16,1.22),fo);
+      float am=dot(uHorizon*.55+uZenith*.45+uSunCol*.25,vec3(.3,.5,.2));c*=.30+1.05*clamp(am,0.,1.6);vec3 H=normalize(L+V);c+=smoothstep(.50,.62,pow(max(dot(N,H),0.),46.))*(uSunCol*.8+.35);
+      c=mix(c,vec3(.01,.05,.19)*(.4+am),smoothstep(.30,.20,nv)*.85*uInk);if(uSee>0.){vec3 r=texture2D(tSceneColor,gl_FragCoord.xy/uScreen-N.xy*.05).rgb;if(any(isnan(r)))r=vec3(0.);c=mix(c,min(r,vec3(8.))*vec3(.55,.92,1.06),uSee*(1.-fo)*nv);}
+      c+=uMoon*vec3(.10,.45,1.05)*(.35+step(.6,t)*.5+fo*.7);c+=uHeal*vec3(.18,.95,1.05)*(.45+step(.6,t)*.6+fo*.8);c=mix(c,mix(vec3(.35,.70,1.),vec3(1.,1.05,1.1),step(.55,t))*(.3+am),uIce*.85);gl_FragColor=vec4(c,uA);}` });
 }
 /** Moving air made visible: streaming threads and a bright rim. */
 export function windMat(o = {}) {
@@ -41,8 +39,9 @@ export function fireMat(o = {}) {
 export class Spells {
   constructor(game) {
     this.game = game; this.group = new THREE.Group(); game.scene.add(this.group); this.list = []; this.projs = []; const sh = game.pipeline.shared;
-    this.M = { rock: triMat({ tex: 'rock', scale: .55 }), rockHot: triMat({ tex: 'ash', scale: .35, glow: 0xff5a14, glowK: 6 }), water: waterMat(sh, { amp: .22 }), waterTube: waterMat(sh, { amp: .16 }), ice: new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x2a7ab0, emissiveIntensity: .7, roughness: .16, metalness: .1, flatShading: true }), fire: fireMat({ i: 6 }), fireBlue: fireMat({ c: 0x2a7cff, i: 6 }), dark: fireMat({ c: 0x9a3aff, i: 5 }), stormy: fireMat({ c: 0x6a9aff, i: 5 }) };
-    { const M = this.M, or = M.fire; Object.defineProperty(M, 'fire', { get: () => HUE.on ? M.fireBlue : or, enumerable: true }); }
+    this.M = { rock: triMat({ tex: 'rock', scale: .55 }), rockHot: triMat({ tex: 'ash', scale: .35, glow: 0xff5a14, glowK: 6 }), water: waterMat(sh, { amp: .22 }), waterTube: waterMat(sh, { amp: .13, flow: 9 }), wave: waterMat(sh, { amp: .3, ink: 0, see: .08, flow: -1 }), foam: waterMat(sh, { amp: .03, flow: 5, foam: .34, see: 0 }), ice: new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x2a7ab0, emissiveIntensity: .7, roughness: .16, metalness: .1, flatShading: true }), fire: fireMat({ i: 6 }), fireBlue: fireMat({ c: 0x2a7cff, i: 6 }), dark: fireMat({ c: 0x9a3aff, i: 5 }), stormy: fireMat({ c: 0x6a9aff, i: 5 }) };
+    Object.assign(this.M, strokeMats());
+    { const M = this.M, or = M.fire, of = M.flameRed; Object.defineProperty(M, 'flame', { get: () => HUE.on ? M.flameBlue : of, enumerable: true }); Object.defineProperty(M, 'fire', { get: () => HUE.on ? M.fireBlue : or, enumerable: true }); }
     this.geo = { sph: new THREE.IcosahedronGeometry(1, 4), rocks: [1, 2, 3, 4, 5].map(i => rockGeo(i + 40, 2, 12)), spikes: [1, 2, 3, 4].map(i => spikeGeo(i, 7)), slab: [1, 2, 3].map(i => { const g = rockGeo(i + 60, 3, 12, .05); g.scale(.95, 1.9, .55); return g; }), shard: spikeGeo(9, 5) };
   }
   mesh(g, m, fx = false, shadow = true) { const o = new THREE.Mesh(g, m); if (fx) o.layers.set(LAYER.FX); else if (shadow) o.castShadow = o.receiveShadow = true; this.group.add(o); return o; }
@@ -93,19 +92,13 @@ export class Spells {
   }
 }
 export const angle = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
-/** Ribbon/tube that is rebuilt every frame from control points. */
-export class Tube {
-  constructor(spells, mat, n = 22, sides = 10) { this.n = n; this.s = sides; this.g = new THREE.BufferGeometry(); this.g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * (sides + 1) * 3), 3)); this.g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((n + 1) * (sides + 1) * 3), 3)); const uv = [], I = []; for (let i = 0; i <= n; i++) for (let s = 0; s <= sides; s++) uv.push(s / sides, i / n); for (let i = 0; i < n; i++) for (let s = 0; s < sides; s++) { const k = i * (sides + 1) + s, m = k + sides + 1; I.push(k, k + 1, m, k + 1, m + 1, m); } this.g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); this.g.setIndex(I); this.m = spells.mesh(this.g, mat, true); this.m.frustumCulled = false; }
-  set(fn, rad) { const P = this.g.attributes.position, N = this.g.attributes.normal, a = this._a ||= V(), b = this._b ||= V(), t = this._t ||= V(), x = this._x ||= V(), y = this._y ||= V(); for (let i = 0; i <= this.n; i++) { const u = i / this.n; fn(u, a); fn(Math.min(1, u + .02), b); fn(Math.max(0, u - .02), t); t.subVectors(b, t).normalize(); x.crossVectors(t, Math.abs(t.y) > .9 ? tmp.set(1, 0, 0) : UP).normalize(); y.crossVectors(x, t); const r = rad(u); for (let s = 0; s <= this.s; s++) { const an = s / this.s * TAU, c = Math.cos(an), q = Math.sin(an), nx = x.x * c + y.x * q, ny = x.y * c + y.y * q, nz = x.z * c + y.z * q, k = i * (this.s + 1) + s; P.setXYZ(k, a.x + nx * r, a.y + ny * r, a.z + nz * r); N.setXYZ(k, nx, ny, nz); } } P.needsUpdate = N.needsUpdate = true; }
-  dispose() { this.m.removeFromParent(); this.g.dispose(); }
-}
-
 /** A ribbon of liquid that trails a moving head. */
 export class Trail {
-  constructor(spells, mat, r, n = 18, len = .32) { this.S = spells; this.t = new Tube(spells, mat, n, 9); this.r = r; this.len = len; this.h = []; this.k = 1; }
+  constructor(spells, mat, r, n = 18, len = .32, side = 0) { this.S = spells; this.t = new Tube(spells, mat, n, 10); this.r = r; this.len = len; this.h = []; this.k = 1; this.side = Array.from({ length: side }, (_, i) => new Tube(spells, i % 2 ? spells.M.foam : mat, n, 6)); }
   push(p, dt) { const h = this.h; for (const q of h) q.a += dt; h.unshift({ p: p.clone(), a: 0 }); while (h.length > 3 && h[h.length - 1].a > this.len) h.pop(); this._set(); }
   _at(u, o) { const h = this.h, x = u * (h.length - 1), i = Math.min(h.length - 2, x | 0), f = x - i; return o.lerpVectors(h[i].p, h[i + 1].p, f); }
-  _set() { if (this.h.length < 2) return; const g = G.uTime.value; this.t.set((u, o) => { this._at(u, o); const w = u * u * .5 * this.r * 2; o.x += Math.sin(u * 9 - g * 21) * w; o.y += Math.cos(u * 8 - g * 18) * w; }, u => this.r * this.k * (u < .1 ? .55 + u * 4.5 : 1 - (u - .1) * 1.05) * (1 + .16 * Math.sin(u * 22 + g * 30)) + .002); }
+  _set() { if (this.h.length < 2) return; const g = G.uTime.value; this.t.set((u, o) => { this._at(u, o); const w = u * u * .5 * this.r * 2; o.x += Math.sin(u * 9 - g * 21) * w; o.y += Math.cos(u * 8 - g * 18) * w; }, u => this.r * this.k * (u < .1 ? .55 + u * 4.5 : 1 - (u - .1) * 1.05) * (1 + .16 * Math.sin(u * 22 + g * 30)) + .002);
+    const n = this.side.length; if (!n) return; const a = this._sa ||= V(), b = this._sb ||= V(), x = this._sx ||= V(), y = this._sy ||= V(), h = this.h; a.subVectors(h[0].p, h[h.length - 1].p).normalize(); x.crossVectors(a, UP).normalize(); y.crossVectors(x, a); this.side.forEach((t, i) => t.set((u, o) => { this._at(Math.min(.999, u * .92 + .02), o); const an = u * 5.2 - g * 13 + i * TAU / n, R = this.r * (.95 + u * 1.5) * Math.min(1, u * 6); o.addScaledVector(x, Math.cos(an) * R).addScaledVector(y, Math.sin(an) * R); }, u => this.r * this.k * .42 * Math.sin(clamp(u) * Math.PI) ** .7 + .002)); }
   /** Let go: the tail falls and thins out. */
-  end(vy = 0) { this.S.add((dt, e) => { this.k = 1 - e.t / .28; for (const q of this.h) { q.p.y -= (6 + vy) * dt * e.t * 6; } this._set(); return e.t < .28; }, { end: () => this.t.dispose() }); }
+  end(vy = 0) { this.S.add((dt, e) => { this.k = 1 - e.t / .28; for (const q of this.h) { q.p.y -= (6 + vy) * dt * e.t * 6; } this._set(); return e.t < .28; }, { end: () => { this.t.dispose(); this.side.forEach(t => t.dispose()); } }); }
 }

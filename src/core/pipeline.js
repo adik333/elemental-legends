@@ -109,7 +109,7 @@ void main(){vec2 d=(uSun-vUv)/22.;vec2 p=vUv+d*fract(52.98*fract(dot(gl_FragCoor
  gl_FragColor=vec4(vec3(a/t*uI*smoothstep(1.3,.1,distance(vUv,uSun))),1.);}`;
 
 const FINAL_FS = `varying vec2 vUv;uniform sampler2D tDepth;uniform mat4 uRe;uniform float uMB,uNearZ;uniform sampler2D tColor,tBloom,tRays,tDist,tLum;uniform float uAdapt;uniform vec3 uSunC,uLift,uGain,uTint,uHurt;uniform vec2 uRes;
-uniform float uTime,uExp,uSat,uCon,uBloom,uVig,uDamage,uFlashW,uAberr,uSpeed,uFade,uGrain,uUnder,uLow;
+uniform float uTime,uExp,uSat,uCon,uBloom,uVig,uDamage,uFlashW,uAberr,uSpeed,uFade,uGrain,uUnder,uLow,uImp,uImpK,uRush;uniform vec2 uImpC;uniform vec3 uImpT;
 ${NOISE}
 // Film stock: ACES response, so highlights roll off like on a cinema print and shadows keep weight
 const mat3 A1=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),A2=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
@@ -135,6 +135,10 @@ void main(){vec2 c=vUv-.5;vec3 di=texture2D(tDist,vUv).xyz;di.xy/=max(1.,length(
  float edge=smoothstep(.12,.55,sqrt(r2)+vn(vUv*9.+uTime*.4)*.10);
  col=mix(col,uHurt*(.35+.3*vn(vUv*14.)),edge*clamp(uDamage,0.,1.)*.85);
  col=mix(col,vec3(1.),uFlashW);
+ // a blow that counts: one frame of ink and paper, then lines that rush away from the point of contact
+ if(uImp>0.||uRush>0.){vec2 d=(vUv-uImpC)*vec2(uRes.x/uRes.y,1.);float r=length(d);vec2 q=d/max(r,1e-4);float s=floor(uTime*24.);float n=vn3(vec3(q*7.,s*3.7))*.55+vn3(vec3(q*19.,s*5.1))*.45;
+  if(uImp>.62&&uImpK>.8){float g=dot(col,vec3(.299,.587,.114)),t=smoothstep(.40,.46,g+.10*smoothstep(.5,.0,r)),li=smoothstep(.60,.63,n)*smoothstep(.16,.42,r);vec3 ik=uImpT*.10,pa=mix(vec3(1.),uImpT,.22);t=mix(t,1.-t,li);col=mix(ik,pa,t);}
+  else{float li=smoothstep(.60,.66,n+.05*uImp)*smoothstep(.24,.62,r)*max(uImp*1.3,uRush);col=mix(col,vec3(1.),clamp(li,0.,1.)*.80);}}
  col+=(h21(gl_FragCoord.xy+fract(uTime)*91.)-.5)*(uGrain*.045+.004);
  gl_FragColor=vec4(col*(1.-uFade),1.);}`;
 
@@ -147,7 +151,7 @@ export class Pipeline {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     this.quad = new THREE.Mesh(g); this.quad.frustumCulled = false; this.quadScene = new THREE.Scene(); this.quadScene.add(this.quad); this.quadScene.matrixWorldAutoUpdate = false;
     this.scale = 1; this.opts = { msaa: 4, ao: true, rays: true, bloom: true, vol: true, far: 2048, aa: true, contact: true, toon: false };
-    this.post = { exposure: 1, sat: 1.12, con: 1.04, bloom: .6, vig: .08, damage: 0, flash: 0, aberr: 0, speed: 0, fade: 0, grain: .12, under: 0, low: 0, rays: .6, vol: 1, dof: 0, sunK: 1 };
+    this.post = { exposure: 1, sat: 1.12, con: 1.04, bloom: .6, vig: .08, damage: 0, flash: 0, aberr: 0, speed: 0, fade: 0, grain: .12, under: 0, low: 0, rays: .6, vol: 1, dof: 0, sunK: 1, imp: 0, impK: 0, rush: 0, impC: new THREE.Vector2(.5, .5), impT: new THREE.Vector3(1, 1, 1) };
     const T = () => ({ value: null }), W = () => ({ value: new THREE.Vector2() }), M = () => ({ value: new THREE.Matrix4() });
     const V3 = () => ({ value: new THREE.Vector3() }), sh = this.sh = { tNear: T(), tFar: T(), uNearM: M(), uFarM: M(), uFarOn: { value: 0 } };
     this.mAO = pass(AO_FS, { tDepth: T(), uProjInv: M(), uProj: M(), uRes: W(), uSunV: V3(), uCS: { value: 1 } }, { defines: { AO_N: 14 } });
@@ -162,7 +166,7 @@ export class Pipeline {
     this.mUp = pass(UP_FS, { tSrc: T(), uTexel: W(), uK: { value: 1 } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
     this.mRays = pass(RAYS_FS, { tDepth: T(), tSrc: T(), uSun: W(), uI: { value: 1 } });
     const F = v => ({ value: v }), C = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) });
-    this.mFin = pass(FINAL_FS, { tDepth: T(), uRe: M(), uMB: { value: 0 }, uNearZ: { value: 0 }, tColor: T(), tBloom: T(), tRays: T(), tDist: T(), tLum: T(), uAdapt: { value: 1 }, uSunC: G.uSunCol, uLift: C(0, 0, 0), uGain: C(1, 1, 1), uTint: C(1, 1, 1), uHurt: C(.5, .02, .02), uRes: W(), uTime: G.uTime, uExp: F(1), uSat: F(1), uCon: F(1), uBloom: F(.5), uVig: F(.3), uDamage: F(0), uFlashW: F(0), uAberr: F(0), uSpeed: F(0), uFade: F(0), uGrain: F(.5), uUnder: F(0), uLow: F(0) });
+    this.mFin = pass(FINAL_FS, { tDepth: T(), uRe: M(), uMB: { value: 0 }, uNearZ: { value: 0 }, tColor: T(), tBloom: T(), tRays: T(), tDist: T(), tLum: T(), uAdapt: { value: 1 }, uSunC: G.uSunCol, uLift: C(0, 0, 0), uGain: C(1, 1, 1), uTint: C(1, 1, 1), uHurt: C(.5, .02, .02), uRes: W(), uTime: G.uTime, uExp: F(1), uSat: F(1), uCon: F(1), uBloom: F(.5), uVig: F(.3), uDamage: F(0), uFlashW: F(0), uAberr: F(0), uSpeed: F(0), uFade: F(0), uGrain: F(.5), uUnder: F(0), uLow: F(0), uImp: F(0), uImpK: F(0), uRush: F(0), uImpC: { value: new THREE.Vector2(.5, .5) }, uImpT: C(1, 1, 1) });
     this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.black.needsUpdate = true;
     this.white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.white.needsUpdate = true;
     /** Shared inputs for soft particles and refraction: opaque colour and depth. */
@@ -233,7 +237,7 @@ export class Pipeline {
     // 9. final grade
     { const u = this.mFin.uniforms, VP = this._vp ||= new THREE.Matrix4(), old = this._vp0 ||= new THREE.Matrix4(), inv = this._vpi ||= new THREE.Matrix4(), now = performance.now(), gap = now - (this.vpT || 0), jump = this._cp ? this._cp.distanceTo(camera.position) : 99; this.vpT = now; (this._cp ||= new THREE.Vector3()).copy(camera.position); VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); inv.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse); u.uRe.value.multiplyMatrices(old, inv); old.copy(VP); u.tDepth.value = dt; u.uMB.value = o.mblur && !vmScene && jump < 6 && gap < 90 ? Math.min(.8, 12 / Math.max(gap, 4)) : 0; const hz = (p.hero || 0) + .75, n = camera.near, f = camera.far; u.uNearZ.value = p.hero ? (f + n - 2 * f * n / hz) / (f - n) * .5 + .5 : 0; }
     const u = this.mFin.uniforms; u.tColor.value = B.texture; u.tLum.value = this.lum.texture; u.tBloom.value = o.bloom ? m[0].texture : this.black; u.tRays.value = rays ? this.R.texture : this.black; u.tDist.value = this.D.texture;
-    u.uExp.value = p.exposure; u.uSat.value = p.sat * .93; u.uCon.value = p.con * 1.05; u.uBloom.value = p.bloom / 3; u.uVig.value = p.vig; u.uDamage.value = p.damage; u.uFlashW.value = p.flash; u.uAberr.value = p.aberr; u.uSpeed.value = p.speed; u.uFade.value = p.fade; u.uGrain.value = p.grain; u.uUnder.value = p.under; u.uLow.value = p.low; u.uRes.value.set(this.W, this.H);
+    u.uExp.value = p.exposure; u.uSat.value = p.sat * .93; u.uCon.value = p.con * 1.05; u.uBloom.value = p.bloom / 3; u.uVig.value = p.vig; u.uDamage.value = p.damage; u.uFlashW.value = p.flash; u.uAberr.value = p.aberr; u.uSpeed.value = p.speed; u.uFade.value = p.fade; u.uGrain.value = p.grain; u.uUnder.value = p.under; u.uLow.value = p.low; u.uImp.value = p.imp; u.uImpK.value = p.impK; u.uRush.value = p.rush; u.uImpC.value.copy(p.imp > 0 ? p.impC : this._mid ||= new THREE.Vector2(.5, .5)); u.uImpT.value.copy(p.impT); u.uRes.value.set(this.W, this.H);
     if (o.aa) { this.blit(this.mFin, this.L); this.mAA.uniforms.tSrc.value = this.L.texture; this.mAA.uniforms.uRes.value.set(this.W, this.H); o.msaa >= 2 ? this.mAA.uniforms.uEdge.value.set(.30, .55) : this.mAA.uniforms.uEdge.value.set(.045, .13); this.blit(this.mAA, null); } else this.blit(this.mFin, null); camera.layers.set(LAYER.OPAQUE);
   }
 }

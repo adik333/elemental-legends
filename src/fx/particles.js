@@ -25,8 +25,8 @@ export function bakeAtlas(renderer, size = 1024) {
    else if(k<2.5){float n=fbm(p*2.2+k*9.);float n2=fbm(p*5.+k*4.);s=smoothstep(.95,.15,r+(n-.5)*1.1)*(.55+.45*n2);d=n2;l=.5+.5*clamp(p.y*.7+(n-fbm(p*2.2+k*9.+vec2(0.,.25)))*3.,-1.,1.);}
    else if(k<4.5){float y=(p.y+.94)/1.88;float x=p.x+(fbm(vec2(p.y*1.3+k*3.,k))-.5)*1.1*y+sin(p.y*3.+k*2.)*.10*y;float n=fbm(vec2(p.x*3.4,p.y*1.9)+k*5.);float w=.56*sqrt(clamp(y*2.6,0.,1.))*pow(clamp(1.-y,0.,1.),.85)*1.55;w=min(w,.62)*(.60+.62*fbm(vec2(p.x*5.+k*4.,p.y*2.6)));float body=clamp(1.-abs(x)/max(w,.001),0.,1.)*step(0.,y);s=pow(body,.75)*(.70+.45*n);d=n;}
    else if(k<5.5){s=exp(-pow(abs(p.x)*9.,2.))*pow(max(1.-abs(p.y),0.),1.2);}
-   else if(k<6.5){vec2 q=p*1.1+vec2((fbm(p*.7+3.)-.5)*.45,0.);float b=smoothstep(.75,.6,length(q));s=b*(.45+.55*smoothstep(.25,.75,length(q)))+smoothstep(.22,.0,length(q-vec2(-.25,.28)))*b;l=.5+q.y*.6;}
-   else if(k<7.5){float n=fbm(p*2.6+5.),m=fbm(p*8.+2.);s=smoothstep(.98,.1,r+(n-.5)*1.)*(.3+.75*smoothstep(.38,.72,m))+smoothstep(.74,.86,vn(p*17.))*smoothstep(1.,.45,r)*.6;}
+   else if(k<6.5){float b=smoothstep(.80,.70,r);s=b;l=.36+.26*smoothstep(-.5,.1,p.y)-.16*smoothstep(.52,.66,r);l=mix(l,1.,smoothstep(.26,.18,length((p-vec2(-.24,.30))*vec2(1.,1.3))));}
+   else if(k<7.5){float m=.10/(dot(p,p)+.03);for(int i=0;i<15;i++){float j=float(i),q=j*2.4+h11(j+3.)*.9,d=.20+.66*h11(j*3.7+1.),w=mix(.030,.004,d)*(.5+h11(j+9.));vec2 o=vec2(cos(q)*(1.+.12*sin(j)),sin(q))*d;m+=w/(dot(p-o,p-o)+.0006)*.62;}s=smoothstep(1.05,1.25,m);d=clamp((m-1.05)*.30,0.,1.);l=mix(.60-.16*smoothstep(3.,4.,m),1.,smoothstep(1.75,1.55,m));}
    else if(k<8.5){float e=.62+.16*sin(a*3.+1.)+.1*sin(a*5.);s=smoothstep(e,e-.05,r);l=clamp(.5+dot(p,vec2(-.4,.7))+floor(vn(p*2.5+4.)*3.)*.15-.15,0.,1.);}
    else if(k<9.5){vec2 q=p*vec2(1.,2.3);float e=1.-pow(abs(p.x),1.6);s=smoothstep(0.,.08,e-abs(q.y))*step(abs(p.x),.97);l=.6+.4*step(0.,p.y)-.5*smoothstep(.06,.0,abs(p.y));}
    else if(k<10.5){float e=(1.-abs(p.y))*.34;s=smoothstep(0.,.05,e-abs(p.x));l=p.x>0.?.95:.45;s*=.8;}
@@ -60,17 +60,18 @@ export class Particles {
        gl_Position=projectionMatrix*mv;vZ=-mv.z;vL=q;vTile=tile;vUv=(vec2(mod(tile,4.),floor(tile/4.))+(q*.5+.5)*.98+.01)/4.;vT=t;vC=mix(iD,iE,t);vSz=sz;vFr=0.;vU2=vUv;if(Q>-.5){float n=clamp(Q==1.?2.+pow(t,.85)*58.:Q==2.?5.+pow(t,.8)*56.:t*62.,0.,62.99);float i=floor(n);vFr=n-i;vec2 o=vec2(mod(Q,2.),floor(Q/2.))*.5,z=(q*.5+.5)*.985+.0075;vUv=o+(vec2(mod(i,8.),floor(i/8.))+z)/16.;i+=1.;vU2=o+(vec2(mod(i,8.),floor(i/8.))+z)/16.;vC.a=mix(iD.w,iE.w,t*t*(Q==1.?t:1.));}vC.a*=smoothstep(0.,.08,t)*smoothstep(.5,3.2,-mv.z);vAdd=mod(iF.z,10.);vW=(modelMatrix*vec4(p,1.)).xyz;}`,
       fragmentShader: mode === 'color' ? `uniform sampler2D tAtlas,tSceneDepth,tFlip;uniform vec2 uScreen,uNearFar;varying vec2 vUv,vL,vU2;varying vec4 vC;varying float vT,vAdd,vZ,vTile,vQ,vFr,vSz;varying vec3 vW;${ATMOS_PARS}
       float lin(float d){float n=uNearFar.x,f=uNearFar.y;return 2.*n*f/(f+n-(d*2.-1.)*(f-n));}
+      float bd(float h,float n){float q=h*n,f=floor(q);return (f+smoothstep(.34,.66,q-f))/n;}
       void main(){
        if(vQ>-.5){vec3 x=mix(texture2D(tFlip,vUv).rgb,texture2D(tFlip,vU2).rgb,vFr);float h=x.r*x.r,a=smoothstep(.015,1.,x.g),k=vC.a;vec3 c=vC.rgb,o;
         ${vm ? '' : 'float zs=lin(texture2D(tSceneDepth,gl_FragCoord.xy/uScreen).x);k*=clamp((zs-vZ)/clamp(vSz*.5,.25,3.),0.,1.)*smoothstep(.4,1.2+vSz*.9,vZ);'}
-        if(vQ<1.5){float I=max(max(c.r,c.g),max(c.b,.001));vec3 tn=max(c/I,vec3(.004));float hn=clamp(h*1.22,0.,1.);o=pow(tn,vec3(2.1*(1.-hn)+.60))*pow(hn,1.35)*min(I,7.)*1.05;if(vAdd>.5)o+=vec3(.06,.052,.05)*(uHorizon+uSunCol*.6)*(.25+x.b)*max(a-h*1.5,0.);a*=vQ<.5?1.:.94;}
-        else if(vQ<2.5){a=smoothstep(.02,.92,x.g);o=c*mix(.42,1.42,x.b)*a;if(vAdd>.5)a*=1.-vAdd;${vm ? '' : 'else{vec3 D=vW-cameraPosition;o=applyFog(o/max(a,.001),cameraPosition,normalize(D),length(D))*a;}'}}
-        else{a=x.g;o=c*(.30+.95*x.b)*a+(uHorizon*.9+uSunCol*.7)*h*.95;}
+        if(vQ<1.5){float I=max(max(c.r,c.g),max(c.b,.001));vec3 tn=max(c/I,vec3(.004));float hn=max(bd(clamp(h*1.25,0.,1.),4.),.12);a=smoothstep(.05,.13,x.g*smoothstep(.0,.16,h+.05));o=pow(tn,vec3(2.1*(1.-hn)+.60))*(.05+pow(hn,1.35))*min(I,7.)*1.05*a;}
+        else if(vQ<2.5){float er=.10+vT*vT*.45;a=smoothstep(er,er+.16,x.g);o=c*mix(.50,1.40,bd(clamp(x.b*1.05,0.,1.),3.))*a;if(vAdd>.5)a*=1.-vAdd;${vm ? '' : 'else{vec3 D=vW-cameraPosition;o=applyFog(o/max(a,.001),cameraPosition,normalize(D),length(D))*a;}'}}
+        else{a=smoothstep(.16,.34,x.g);o=(c*(.42+.80*bd(x.b,3.))+(uHorizon*.9+uSunCol*.7)*smoothstep(.30,.42,h)*.95)*a;}
         if(a*k<.003)discard;gl_FragColor=vec4(o*k,a*k);return;}
        vec4 x=texture2D(tAtlas,vUv);float a=x.r,fl=0.;vec3 c=vC.rgb;
        if(vTile>2.5&&vTile<4.5){float e=.10+vT*vT*.80;a=smoothstep(e,e+.30,x.r*(.58+.85*x.g));float q=x.r*(1.-vT*.75)+(x.b-.5)*.12;float hot=smoothstep(.40,.44,q)*.45+smoothstep(.62,.66,q)*.55;c=c*mix(vec3(.62,.20,.10),vec3(1.35,1.2,.85),hot)*.6;a=mix(a,smoothstep(.16,.30,a),.85);fl=.9;}
        else if(vTile>.5&&vTile<2.5||vTile>13.5&&vTile<14.5){float e=vT*.35;a=smoothstep(e,e+.55,x.r);c*=mix(.55,1.25,x.b);}
-       else if(vTile>7.5&&vTile<10.5)c*=.4+x.b;
+       else if(vTile>5.5&&vTile<7.5){if(c.b>c.r)c=pow(c,vec3(3.2));if(vTile>6.5)a*=smoothstep(vT*vT*1.05-.02,vT*vT*1.05+.05,x.g+.02);float hi=smoothstep(.72,.9,x.b);c=mix(c*(.35+x.b*1.25),max(c.r,max(c.g,c.b))*vec3(.92,1.,1.05),hi);}else if(vTile>7.5&&vTile<10.5)c*=.4+x.b;
        a*=vC.a;${vm ? '' : 'float zs=lin(texture2D(tSceneDepth,gl_FragCoord.xy/uScreen).x);a*=clamp((zs-vZ)/.7,0.,1.)*smoothstep(.15,.9,vZ);'}
        if(a<.003)discard;
        ${vm ? '' : 'if(vAdd<.5){vec3 D=vW-cameraPosition;c=applyFog(c,cameraPosition,normalize(D),length(D));}'}

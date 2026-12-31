@@ -24,5 +24,6 @@ export const RU5 = {
   'Marks of the wild {} / {}': 'Метки диких мест {} / {}', 'Hidden places beyond the roads. Each one raises health and energy.': 'Тайные места вдали от дорог. Каждое прибавляет здоровья и энергии.',
   'This browser cannot record video': 'Этот браузер не умеет записывать видео', 'Recording. The same key stops it and saves the video.': 'Идёт запись. Та же клавиша остановит её и сохранит видео.', 'Recording was not allowed': 'Запись не разрешена', 'Recording did not start': 'Запись не началась', 'The video is saved in your downloads': 'Видео сохранено в папке «Загрузки»',
   'Three books. Eighteen episodes. One pair of hands.': 'Три книги. Восемнадцать серий. Одна пара рук.', 'For a hundred years the four elements slept.': 'Сто лет четыре стихии спали.', 'This valley has forgotten what fire can do.': 'Эта долина забыла, на что способен огонь.', 'Then somebody woke who carries all of them.': 'Потом проснулся тот, кто держит их все.', 'War is coming by land, by sea,': 'Война идёт по земле, по морю', 'and out of the sky.': 'и с неба.', 'The star is coming back.': 'Звезда возвращается.',
+  'Comic flash on heavy blows': 'Кадр-вспышка при сильных ударах',
 };
 export const RX5 = t => [[/^(.+) runs, (.+) dashes\. No flying: things fall out of the bag\.$/, (_, a, b) => `${t(a)} — бег, ${t(b)} — рывок. Без полётов: из сумки всё вываливается.`]];
