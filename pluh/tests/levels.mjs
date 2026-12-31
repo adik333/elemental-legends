@@ -1,4 +1,0 @@
-// every level can be solved with its cuts, cannot be solved with fewer, and nothing bursts before the first touch
-import { WORLDS, DAYS } from '../js/levels.js'; import { solvable, hint, settle } from '../js/rules.js'; let bad = 0, n = 0; const say = (w, t) => { bad++; console.log(w, t); };
-const one = (l, name) => { n++; if (settle(l.d, l.t).list.length !== l.d.length) say(name, 'bursts by itself'); if (solvable(l.d, l.c, l.t) !== true) say(name, 'cannot be solved'); if (l.c && solvable(l.d, l.c - 1, l.t)) say(name, 'has a spare cut'); let s = l.d, c = l.c, k = 0; while (s.length && k++ < 40) { const h = hint(s, c, l.t); if (!h) { say(name, 'the hint gets lost'); break; } s = h.list; c = h.cuts; } };
-for (const w of WORLDS) w.levels.forEach((l, i) => one(l, `${w.id} ${i + 1}`)); DAYS.forEach((l, i) => one(l, `day ${i}`)); console.log(bad ? bad + ' bad' : `all ${n} puzzles are fair`); process.exit(bad ? 1 : 0);

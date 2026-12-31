@@ -2,7 +2,7 @@
 
 A bright, cinematic elemental action RPG in the spirit of eastern martial-arts films and animation, played in third or first person, in English or Russian. It runs in a desktop browser. Three.js and WebGL2, plain ES modules, no build step.
 
-Three more, separate games for phones live in this repository: [«Ха!»](ha/README.md), a logic puzzle about contagious laughter, [«Плюх»](pluh/README.md), a number puzzle with jelly drops, and [«Миг»](mig/README.md).
+Three more, separate games for phones live in this repository: [«Ха!»](ha/README.md), a logic puzzle about contagious laughter, [«Плюх»](pluh/README.md), a counting game with jelly drops, and [«Миг»](mig/README.md).
 
 ## Run it
 

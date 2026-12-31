@@ -35,28 +35,22 @@ export class Sound {
   drop() { if (this.ok) { const t = this.now(); this.bubble(t, 300, .09, .06); } }
   bump(v, f = .5) { if (this.ok) this.tone(150 - 60 * Math.min(1, f), this.now(), { from: 260 - 80 * Math.min(1, f), bend: .04, v: .05 + .10 * v, d: .09, wet: .1 }); }
   join(a, b, s) { if (!this.ok) return; const t = this.now(); this.tone(hz(ROOT + this.key + this.note(s)), t, { from: hz(ROOT + this.key - 12 + this.note(Math.min(Math.abs(a), Math.abs(b)))), bend: .10, v: .26, d: .34 }); this.bubble(t + .02, 340, .16, .08); this.bubble(t + .08, 620, .09, .06); if (Math.abs(s - 1) > .001) this.bell(this.note(s) + 12, t + .07, .08); }
-  cut(a, b) { if (!this.ok) return; const t = this.now(); this.hiss(t, .10, 2600, { to: 7400, v: .22, q: 1.4 }); this.tone(190, t, { from: 420, bend: .05, v: .16, d: .10, wet: .1 }); this.bell(this.note(a) + 12, t + .05, .11); this.bell(this.note(b) + 12, t + .12, .11); }
   burst(k = 1) {
     if (!this.ok) return; const t = this.now(), up = SCALE[Math.min(SCALE.length - 1, (k - 1) * 1)]; this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(.55, t, .01); this.duck.gain.setTargetAtTime(1, t + .14, .16);
     this.tone(62, t, { from: 190, bend: .09, v: .5, d: .26, wet: .1 }); this.hiss(t, .30, 1500, { to: 5200, v: .28, q: .5, wet: .5 }); this.hiss(t, .06, 5200, { v: .2, q: .8 }); for (let i = 0; i < 7; i++) this.bubble(t + .02 + Math.random() * .24, 500 + Math.random() * 1500, .07, .03 + Math.random() * .04);
     [0, 4, 7, 12].forEach((n, i) => this.bell(n + 12 + (k > 1 ? up - (up > 12 ? 12 : 0) : 0), t + .03 + i * .045, .13)); if (k > 2) this.bell(24 + up % 12, t + .24, .09);
   }
-  poof() { if (this.ok) { const t = this.now(); this.hiss(t, .35, 900, { to: 240, v: .16, q: .7, wet: .6 }); this.tone(hz(ROOT + this.key), t, { to: hz(ROOT + this.key - 12), v: .12, d: .4 }); } }
-  ice() { if (this.ok) { const t = this.now(); for (const [i, f] of [2637, 3520, 4186].entries()) this.tone(f, t + i * .022, { v: .055, d: .20 }); } }
-  melt() { if (this.ok) { const t = this.now(); [16, 19, 24, 28].forEach((n, i) => this.bell(n, t + i * .05, .07)); } }
   no() { if (this.ok) { const t = this.now(); this.tone(140, t, { from: 185, bend: .09, v: .2, d: .16, type: 'triangle', wet: .1 }); this.tone(118, t + .09, { from: 160, bend: .09, v: .18, d: .18, type: 'triangle', wet: .1 }); } }
   undo() { if (this.ok) { const t = this.now(); this.tone(300, t, { from: 760, bend: .14, v: .12, d: .18 }); this.hiss(t, .16, 2400, { to: 700, v: .07, q: 1 }); } }
   win() { if (this.ok) { const t = this.now() + .10; [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => this.bell(n + 12, t + i * .075, .12)); this.tone(hz(ROOT + this.key - 24), t, { v: .25, d: .9 }); } }
   step(n) { if (this.ok) this.bell(12 + SCALE[n % 10], this.now(), .09); }
   end() { if (this.ok) { const t = this.now(); [12, 9, 7, 4, 0].forEach((n, i) => this.bell(n, t + i * .13, .12)); this.tone(48, t, { from: 130, bend: .7, v: .4, d: 1.1 }); } }
   heart(v = 1) { if (this.ok) { const t = this.now(); this.tone(46, t, { from: 74, bend: .05, v: .5 * v, d: .14, wet: 0 }); this.tone(42, t + .19, { from: 66, bend: .05, v: .36 * v, d: .14, wet: 0 }); } }
-  // breathing: the sea comes in and goes out
-  breath(inn, d) { if (!this.ok) return; const x = this.x, t = this.now(), s = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain(); s.buffer = this.noise; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(inn ? 260 : 900, t); f.frequency.linearRampToValueAtTime(inn ? 900 : 220, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(inn ? .13 : .13, t + d * (inn ? .85 : .2)); g.gain.linearRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(this.sfx); g.connect(this.wet); s.start(t); s.stop(t + d + .1); this.tone(hz(inn ? 48 : 43), t, { v: .10, d: d * .95, a: d * .4 }); return () => { try { g.gain.setTargetAtTime(0, x.currentTime, .1); s.stop(x.currentTime + .5); } catch { /* already over */ } }; }
 
-  // ---- music: made on the spot, calm in the pool; in the rain every combo brings one more player into the band
+  // ---- music: made on the spot, calm in the pool; after ten it gets a beat, and a long row without the last life lost brings more players into the band
   play() {
-    if (!this.ok || this.x.state !== 'running') return; const x = this.x, rain = this.style === 'rain', quiet = this.style === 'breath', bpm = rain ? 104 + Math.min(20, this.heat * 3) : 76, six = 60 / bpm / 4; if (this.at < x.currentTime) this.at = x.currentTime + .05;
-    while (this.at < x.currentTime + .16) { const s = this.tick % 64, t = this.at + (s % 2 ? six * .14 : 0), c = CHORDS[Math.floor(s / 16) % 4], q = s % 16; if (!quiet) this.beat(s, q, t, c, rain, six); this.tick++; this.at += six; }
+    if (!this.ok || this.x.state !== 'running') return; const x = this.x, rain = this.style === 'rain', bpm = rain ? 104 + Math.min(20, this.heat * 3) : 76, six = 60 / bpm / 4; if (this.at < x.currentTime) this.at = x.currentTime + .05;
+    while (this.at < x.currentTime + .16) { const s = this.tick % 64, t = this.at + (s % 2 ? six * .14 : 0), c = CHORDS[Math.floor(s / 16) % 4], q = s % 16; this.beat(s, q, t, c, rain, six); this.tick++; this.at += six; }
   }
   beat(s, q, t, c, rain, six) {
     const m = this.mus, k = ROOT + this.key, h = this.heat; if (q === 0) for (const [i, n] of c.entries()) this.pad(hz(k + n - (i ? 0 : 12)), t, six * 17, rain ? .020 : .042);
