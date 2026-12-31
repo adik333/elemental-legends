@@ -34,7 +34,7 @@ export class Jelly {
         const f = Math.exp(-h * (this.gravity ? .5 : 3.2)); b.vx *= f; b.vy *= f; const s = Math.hypot(b.vx, b.vy); if (s > 1500) { b.vx *= 1500 / s; b.vy *= 1500 / s; } b.x += b.vx * h; b.y += b.vy * h;
       }
       // the wobble is a spring
-      b.va += (-b.a * 520 - b.va * 8.5) * h; b.vb += (-b.b * 520 - b.vb * 8.5) * h; b.a += b.va * h; b.b += b.vb * h; const q = Math.hypot(b.a, b.b); if (q > .42) { b.a *= .42 / q; b.b *= .42 / q; }
+      b.va += (-b.a * 520 - b.va * 8.5) * h; b.vb += (-b.b * 520 - b.vb * 8.5) * h; b.a += b.va * h; b.b += b.vb * h; const q = Math.hypot(b.a, b.b); const top = this.gravity ? .25 : .40; if (q > top) { b.a *= top / q; b.b *= top / q; }
     }
     const gap = this.gravity ? 0 : 16;
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
@@ -42,7 +42,7 @@ export class Jelly {
       const d = Math.sqrt(d2) || .01, nx = dx / d, ny = dy / d, p = min - d, ma = a.r * a.r, mb = b.r * b.r, wa = mb / (ma + mb), wb = 1 - wa, k = this.gravity ? .55 : .16; a.x -= nx * p * wa * k; a.y -= ny * p * wa * k; b.x += nx * p * wb * k; b.y += ny * p * wb * k;
       const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (v < 0) { const e = v < -160 ? 1.32 : 1.02; a.vx += nx * v * wa * e; a.vy += ny * v * wa * e; b.vx -= nx * v * wb * e; b.vy -= ny * v * wb * e; const s = Math.min(9, -v * .022); this.stretch(a, nx, ny, -s * wa * 1.6); this.stretch(b, nx, ny, -s * wb * 1.6); if (v < -140) this.hit?.(a, b, -v); }
       const tv = (b.vx - a.vx) * -ny + (b.vy - a.vy) * nx, fr = tv * .02; a.vx += -ny * fr * wa; a.vy += nx * fr * wa; b.vx -= -ny * fr * wb; b.vy -= nx * fr * wb;
-      if (this.gravity) { const s = p / Math.min(a.r, b.r) * 1.6; this.stretch(a, nx, ny, -s * wa); this.stretch(b, nx, ny, -s * wb); }
+      if (this.gravity) { const s = p / Math.min(a.r, b.r) * 1.1; this.stretch(a, nx, ny, -s * wa); this.stretch(b, nx, ny, -s * wb); }
     }
     for (const b of L) {
       if (b.held || b.wait > 0) continue; const r = b.r * Math.max(.3, b.grow);

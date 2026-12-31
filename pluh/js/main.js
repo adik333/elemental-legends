@@ -49,7 +49,7 @@ function level(n, how = 'way') {
   clear(); mode = 'level'; kind = how; cur = n; tried = 0; startT = performance.now(); snd.style = 'pool'; const day = how === 'day', l = day ? { ...DAYS[dayNumber() % DAYS.length], id: 'day', world: 'ten', i: 0, n: 0, unit: 1 } : ALL[n], first = !day && n === 0 && !done(0); snd.key = day ? 3 : [0, 5, -2, 3, 7, 2, 0][l.k]; size(); P.pool(l, day ? 3 : GROUND[l.world]);
   el(`<div class="top">${first ? '<i></i>' : round('home')}<div class="name">${first ? '' : day ? t('day') : `<span>${pick(WORLD[l.world][0])}</span><div class="dots">${Array.from({ length: l.n }, (_, i) => `<i class="${i === l.i ? 'now' : done(n - l.i + i) ? 'on' : ''}"></i>`).join('')}</div>`}</div><i></i></div>`);
   if (first) { el(`<h1 class="hello">${t('title')}</h1>`); } else el(`<div class="low"><div class="pair">${round('undo')}${round('again')}</div><div class="cuts"></div>${round('hint')}</div>`); cutsHud();
-  if (TIPS[l.id] && !done(n)) { const e = el('<div class="tip"></div>'); e.textContent = pick(TIPS[l.id]); if (first) e.style.top = 'calc(var(--t) + 27%)'; } else if (!day && l.i === 0 && !S.seen['w' + l.world]) intro(l.world);
+  if (TIPS[l.id] && !done(n)) { const e = el('<div class="tip"></div>'); e.textContent = pick(TIPS[l.id]); if (first) e.style.top = 'calc(var(--t) + 11% + clamp(56px, 21vw, 100px) * 1.32 + 6px)'; } else if (!day && l.i === 0 && !S.seen['w' + l.world]) intro(l.world);
   if (!day && (n === 0 || n === 3) && !done(n)) { const id = run; setTimeout(() => { if (id === run) show = P.hint(); }, first ? 700 : 900); }
 }
 const intro = w => { S.seen['w' + w] = 1; keep(); card(`<h2>${pick(WORLD[w][0])}</h2><p>${pick(WORLD[w][1])}</p><button class="jelly" data-a="ok">${t('next')}</button>`); };
@@ -118,7 +118,7 @@ let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout
 
 (async () => {
   await Promise.race([Promise.all([document.fonts.load('900 100px Unbounded', '0123456789−'), document.fonts.load('900 100px Unbounded', 'Плюх'), document.fonts.load('800 20px Nunito', 'Плюх')]).catch(() => { }), wait(2500)]);
-  try { look = new Look(cv, 'Unbounded'); } catch { el('<div class="tip">WebGL2</div>'); return; } dpr = Math.min(devicePixelRatio || 1, 2); P = new Play(look, snd, on); size(); if (done(0)) home(); else level(0); requestAnimationFrame(frame); document.documentElement.dataset.ready = 1;
+  try { look = new Look(cv, 'Unbounded'); } catch { el('<div class="tip"></div>').textContent = t('old'); return; } dpr = Math.min(devicePixelRatio || 1, 2); P = new Play(look, snd, on); size(); if (done(0)) home(); else level(0); requestAnimationFrame(frame); document.documentElement.dataset.ready = 1;
   far = cloud(() => S, (s, more) => { S = s; store(S); if (s.set.lang && s.set.lang !== lang()) speak(); if (more && !$('.card') && done(0) && (mode === 'home' || (mode === 'level' && cur === 0 && !P.steps))) home(); });
   if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:' && !/claude|appassets/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => { });
 })();

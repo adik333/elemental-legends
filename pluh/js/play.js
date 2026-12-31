@@ -124,7 +124,7 @@ export class Play {
     for (const b of this.j.list) if (!b.held) this.put(b); L.flush(t);
     for (const s of this.sparks) { const u = s.t / s.life; if (s.flash) L.put('spark', [s.x, s.y, s.r * (.7 + u * .6), 1, 1, .93, .65, (1 - u) * .85, 1, 0, 0, 0]); else if (s.circle) L.put('spark', [s.x, s.y, s.r * (1 + (1 - (1 - u) ** 3) * 1.5), 1, 1, 1, 1, (1 - u) * .8, 2, 0, 0, .93 + u * .06]); else if (s.slash) L.put('spark', [s.x, s.y, s.r * .16 * (1 - u), 1, 1, 1, 1, 1 - u, 2, 8.5, s.a, 0]); else { const v = Math.hypot(s.vx, s.vy); L.put('spark', [s.x, s.y, s.r * (1 - u * u), 1, ...s.col, 1, 0, Math.min(.9, v / 420), Math.atan2(s.vy, s.vx), 0]); } }
     for (let i = 1; i < this.trail.length; i++) { const a = this.trail[i - 1], b = this.trail[i], l = Math.hypot(b.x - a.x, b.y - a.y), n = Math.min(24, Math.ceil(l / 2.5)); for (let k = 0; k < n; k++) { const q = k / n, u = 1 - (t - lerp(a.t, b.t, q)) / .16; if (u > 0) L.put('spark', [lerp(a.x, b.x, q), lerp(a.y, b.y, q), 3.4 * u, 1, 1, 1, 1, u * .8, 2, 0, 0, 0]); } }
-    for (const w of this.words) { const u = w.t / .95; L.text(w.text, w.x, w.y - 30 - u * 46, 34 * w.big * Math.min(1, w.t * 9), WHITE, 1 - u ** 3, [0, 0], 1.6); } L.flush(t);
+    for (const w of this.words) { const u = w.t / .95; L.text(w.text, w.x, w.y - 30 - u * 46, 30 * w.big * Math.min(1, w.t * 9), [1, .86, .32], 1 - u * u, [0, 0], 1.6); } L.flush(t);
     const h = this.finger?.b; if (h?.held) { this.put(h); L.flush(t); }
   }
 }

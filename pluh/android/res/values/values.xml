@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="name">Плюх</string>
+  <color name="page">#1fa9cb</color>
+  <style name="Pluh" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen"><item name="android:windowBackground">@color/page</item><item name="android:colorPrimaryDark">@color/page</item><item name="android:navigationBarColor">@color/page</item></style>
+</resources>

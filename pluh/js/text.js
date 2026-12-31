@@ -11,6 +11,7 @@ const T = {
   inn: ['Вдох', 'Breathe in'], out: ['Выдох', 'Breathe out'], breathDone: ['Минута тишины прошла', 'A quiet minute has passed'], breathText: ['Медленное дыхание, около шести раз в минуту, успокаивает. Вернись сюда, когда будет шумно.', 'Slow breathing, about six times a minute, calms you down. Come back when it gets loud.'],
   rest: ['Двадцать минут', 'Twenty minutes'], restText: ['Дай голове отдохнуть. То, чему ты научился, закрепляется как раз в перерыве.', 'Give your head a rest. What you have learned settles in during the break.'], more: ['Поиграю ещё', 'Keep playing'],
   skillText: ['Сколько секунд уходит на пару, которая даёт десять. Мерит «Ливень».', 'Seconds you need for a pair that makes ten. Measured in Downpour.'], skillNone: ['Сыграй в «Ливень», и здесь появятся твои секунды.', 'Play Downpour and your seconds will appear here.'], was: ['было', 'was'], auto: ['на автомате', 'by heart'], total: ['Десяток собрано', 'Tens made'],
+  old: ['Этот браузер не умеет рисовать воду. Открой игру в свежем Chrome или Safari', 'This browser cannot draw the water. Open the game in a recent Chrome or Safari'],
   honest: ['Игра тренирует одно: быстрый счёт в уме. Для сдачи, скидок и времени его хватает. Умнее во всём сразу не делает ни одна игра.', 'This game trains one thing: quick sums in your head. Enough for change, discounts and time. No game makes you smarter at everything.'],
 };
 export const t = k => T[k][L];
