@@ -9,6 +9,7 @@ import { Tube } from '../fx/ink.js';
 import { ARTS } from './arts.js';
 import { FLOURISH } from './flourish.js';
 import { TERRA } from './terra.js';
+import { UNISON } from './unison.js';
 import { LEAD } from './style.js';
 import { V, rand, clamp, lerp, ease, TAU, damp, pick, over, HUE } from '../core/util.js';
 
@@ -136,11 +137,6 @@ export class Abilities {
     this.S.add((dt, e) => { for (let i = 0; i < 90 * dt * F.k; i++) { const a = rand(TAU), r = rand(3, R); F.p.emit(o.x + Math.cos(a) * r, o.y + rand(5), o.z + Math.sin(a) * r, -Math.sin(a) * 15, rand(2, 6), Math.cos(a) * 15, rand(.4, .8), .5, 1.8, T.WISP, PAL.air.mid, PAL.air.cool, 0, 1, .7); } this.shake(.06); return e.t < 1.25; });
     for (let i = 0; i < nb; i++) this.after(.35 + i * .8 / nb, () => { const live = T0.filter(e => !e.dead), e = pick(live), q = e ? e.center(V()) : o.clone().add(V(rand(-R, R) * .7, 0, rand(-R, R) * .7)); F.lightning(q.clone().add(V(rand(-6, 6), 30, rand(-6, 6))), q, 0xbcd4ff, .3); F.explosion(q, .8, 'storm'); this.snd('zap', q); g.sky.flash = .5; if (e) this.hit(e, 'storm', 34, V(0, -1, 0), { poise: 30 }); }); this.after(1.28, () => { this.shake(.9); this.snd('explode', null, 1); F.shock(o, R * 1.4, 2.6, .5); F.ring(o.clone().add(V(0, .3, 0)), R * 1.1, 0xe8ffff, .6, .3); F.dust(o, 40, 2, 15, 3); T0.forEach(e => { if (!e.dead && !this.p.ghost) { e.slam?.(); this.hit(e, 'air', 62, V(0, -1, 0), { knock: 2, poise: 150, status: 'stun' }); F.dust(e.pos, 10, 1.4, 6); } }); });
   }
-  // ======================= ULTIMATE =======================
-  convergence() {
-    const g = this.g, F = g.fx, p = this.p; this.H.play('ultimate'); this.busy = 2.3; p.inv = 2.6; this.snd('ultimate'); const slow = this.local && !g.arena; if (slow) { g.timeScale = .45; p.film('art', 1.5); } const EL = ['fire', 'water', 'earth', 'air', 'storm'], ne = EL.length; this.S.add((dt, e) => { const c = p.eye.clone().addScaledVector(p.dir, 2.4), r = 1.9 * (1 - ease.in(clamp(e.t / 1.45))) + .1; EL.forEach((k, i) => { const a = i * TAU / ne + e.t * 7, q = c.clone().addScaledVector(p.right, Math.cos(a) * r).addScaledVector(UP, Math.sin(a) * r); F.light(q, PAL[k].light, 2.6, 9); for (let j = 0; j < 120 * dt * F.k; j++) F.p.emit(q.x, q.y, q.z, rand(-1, 1), rand(-1, 1), rand(-1, 1), .4, .5, .15, k === 'fire' ? T.LICK : k === 'storm' ? T.GLOW : k === 'air' ? T.WISP : k === 'water' ? T.DROP : T.ROCK, PAL[k].hot, PAL[k].mid, 0, 1, k === 'earth' ? 0 : .8); }); this.shake(.08); return e.t < 1.5; });
-    this.after(1.52, () => { if (slow) g.timeScale = 1; const t = this.aim(60).p.clone(); t.y = g.level.ground(t.x, t.z, t.y + 1, 3).h; g.cataclysm(t, 22, this.p.powK ? 160 * this.p.powK : 420 * (1 + .085 * (this.pr.level - 1)) * (1 + (this.pr.v('fire') + this.pr.v('water') + this.pr.v('earth') + this.pr.v('air')) / 4), this.p); p.overdrive = 8; if (this.local) g.ui.hint('Overdrive: all power surging'); });
-  }
 }
-Object.assign(Abilities.prototype, ARTS, TERRA, FLOURISH);
+Object.assign(Abilities.prototype, ARTS, TERRA, FLOURISH, UNISON);
 function crescent() { const P = [], U = [], I = [], n = 24; for (let i = 0; i <= n; i++) { const a = lerp(-1.15, 1.15, i / n), k = Math.cos(a / 1.15 * 1.57); for (const [r, v] of [[1.35, 1], [1.35 - .55 * k, 0]]) { P.push(Math.sin(a) * r, 0, Math.cos(a) * r - .9); U.push(i / n, v); } if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
