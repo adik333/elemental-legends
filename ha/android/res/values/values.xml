@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="name">Ха!</string>
+  <color name="page">#4b3fa8</color>
+  <style name="Ha" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen"><item name="android:windowBackground">@color/page</item><item name="android:colorPrimaryDark">@color/page</item><item name="android:navigationBarColor">@color/page</item></style>
+</resources>

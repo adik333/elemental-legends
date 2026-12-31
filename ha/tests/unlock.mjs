@@ -1,0 +1,2 @@
+// the sound must come alive with the very first lift of a finger, under the real rules of a browser
+import { phone } from './phone.mjs'; const g = await phone({ strict: true }), st = () => g.pg.evaluate(() => ha.st.snd.x?.state || 'none'), log = [await st()]; await g.wait(600); await g.down(60, 300); await g.wait(300); log.push(await st()); await g.up(); await g.wait(400); log.push(await st()); console.log('sound: before, held, lifted:', log.join(', ')); await g.close(); process.exit(log[2] === 'running' ? 0 : 1);
