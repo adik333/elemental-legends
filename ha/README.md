@@ -25,7 +25,7 @@
 
 ```
 node tests/levels.mjs          # каждая площадка решается, и дешевле решить нельзя
-node tests/flow.mjs            # вся игра пальцем на пяти экранах
+node tests/flow.mjs            # вся игра пальцем на шести экранах
 node tests/cloud.mjs           # общие сохранения
 node tests/offline.mjs         # игра без сети
 node tests/unlock.mjs          # звук оживает с первым касанием
