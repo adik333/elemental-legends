@@ -23,6 +23,13 @@ export const REEL = [
     g.enemies.clear(); g.spells.clear(); at(g, 4, 20, .5); crowd(g, ['raider', 'raider', 'knight', 'raider', 'raider', 'raider'], 10); yield .1; act(g, 'air', 's1'); yield* C.shot(3.3, { p: [() => by(g, -3.4, .7, -3.6), () => by(g, -5.5, 1.4, -5.5)], l: [() => by(g, 0, 2.4, 8), () => by(g, 0, 7, 12)], fov: [62, 74], e: ease.out });
     g.enemies.clear(); g.spells.clear(); at(g, 0, 26, 0); crowd(g, ['raider', 'raider', 'raider', 'raider'], 8); yield .1; act(g, 'fire', 's1'); yield* C.shot(1.9, { p: [() => by(g, 4.4, .9, 2.4), () => by(g, 7, 1.8, 3.4)], l: [() => by(g, 0, 1.4, 1), () => by(g, 0, 1.7, 5)], fov: [56, 66], e: ease.out });
   } },
+  { map: 7, card: 'Five cities lit their lanterns again.', *run(g, L, P, C) {
+    at(g, 0, 236, 0); P.abil.select('air'); yield* C.shot(4.6, { p: [V(5, L.h(5, 214) + 2.2, 214), V(3, L.h(3, 190) + 5, 192), V(-4, L.h(0, 160) + 26, 166)], l: [V(0, L.h(0, 170) + 5, 170), V(0, L.h(0, 120) + 9, 120), V(0, 36, 0)], fov: [66, 56], e: ease.linear });
+    const fly = (x, y, z, yaw) => { P.freeFly = true; P.pos.set(x, y, z); P.vel.set(-Math.sin(yaw) * 24, 0, -Math.cos(yaw) * 24); P.flying || P.toggleFly(); P.yaw = yaw; P.pitch = 0; g.body.flyK = 1; down(g, 'fwd', true); }; fly(34, 58, 190, .28); yield .2;
+    yield* C.shot(3.6, { p: [() => by(g, 4.6, 1.5, 5.2), () => by(g, 3.2, 2.4, -5.5)], l: [() => by(g, 0, .3, 0), () => by(g, -.6, .1, 4)], fov: [60, 72], e: ease.linear, fn: t => { P.en = 999; P.yaw = .28 - Math.sin(t * Math.PI) * .22; P.pitch = -.05 + t * .10; } });
+    down(g, 'fwd', false); P.freeFly = false; if (P.flying) P.toggleFly(); at(g, 0, 196, 0); crowd(g, ['knight', 'raider', 'champion', 'raider', 'knight'], 14, 3.4); yield .1; act(g, 'air', 'ult'); yield* C.shot(2.4, { p: [() => by(g, -2.6, .6, 4.6), () => by(g, 2.2, 1.0, 4.2)], l: [() => by(g, 0, 1.7, 0), () => by(g, 0, 2.3, 0)], fov: [62, 52], e: ease.linear });
+    yield* C.shot(2.6, { p: [() => by(g, 2.6, 1.3, -5), () => by(g, 3.6, 2.4, -6.6)], l: [() => by(g, -.2, 2.1, 4), () => by(g, -.4, 2.6, 7)], fov: [60, 68], e: ease.out });
+  } },
   { map: 4, card: 'War is coming by land, by sea,', *run(g, L, P, C) {
     sky(g, 'moon'); at(g, 0, 146, 0); crowd(g, ['tideborn', 'tideborn', 'tideborn', 'tideborn', 'tideborn'], 13, 2.8); yield .1; act(g, 'water', 's3'); yield* C.shot(3.2, { p: [() => by(g, 6.5, 2, -4), () => by(g, 9, 5, -3)], l: [() => by(g, 0, 2.4, 3), () => by(g, 0, 2, 12)], fov: [58, 68], e: ease.out });
     g.enemies.clear(); crowd(g, ['tideborn', 'tideborn', 'tideborn'], 7, 2.6); yield .1; act(g, 'storm', 's1', .5); yield* C.shot(1.9, { p: [() => by(g, 1.9, 1.2, -2.6), () => by(g, 2.4, 1.5, -3.2)], l: [() => by(g, 0, 1.4, 7)], fov: [58, 66], e: ease.out });

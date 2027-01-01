@@ -10,13 +10,21 @@ export { lantern, lanternLine, bunting, stoneLantern, lanternPost, moonGate, sta
 const lathe = (pts, seg = 14) => { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); return clean(g); };
 const local = (x, z, ry, lx, lz) => [x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)];
 
+/** A snapped shaft: the skin ends in splinters, and the raw core shows inside. Returns [skin, core]. */
+function snapped(p, r0, r1, y0, y1) {
+  const tri = x => Math.abs((x / TAU % 1 + 1) % 1 * 2 - 1), jag = a => r1 * (tri(a * 3 + p) * .95 + tri(a * 7 + p * 2) * .5 + Math.cos(a + p) * .55 - .55), T = y1 - .001;
+  const cut = (pts, k, flat) => { const g = lathe(pts, 28), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const q = k(P.getY(i)); if (q) P.setY(i, P.getY(i) + jag(Math.atan2(P.getZ(i), P.getX(i))) * q); } if (flat) g.computeVertexNormals(); return g; };
+  return [cut([[r0, y0], [lerp(r0, r1, .5), lerp(y0, y1, .5)], [r1, y1]], y => y > T ? 1 : 0), cut([[r1 * .99, y1], [r1 * .72, y1 - r1 * .2], [r1 * .4, y1 - r1 * .5], [0, y1 - r1 * .45]], y => y > T ? 1 : y > y1 - r1 * .3 ? .8 : .25, true)];
+}
 export function column(L, x, z, h = 7, r = .6, o = {}) {
   const st = styleOf(L), y = o.y ?? L.h(x, z) - .2, k = o.mat || 'ivory', hh = o.broken ? h * L.r.range(.25, .7) : h, sm = o.smooth || st.col || 'smooth';
   L.box(k, x, y, z, r * 3, .5, r * 3, L.r() * .1, { type: 'stone' }); L.add('smooth', xf(lathe([[0, .45], [r * 1.42, .45], [r * 1.5, .62], [r * 1.3, .86], [r * 1.12, .98], [0, 1]], 16), x, y, z));
-  const pts = [[0, .9]]; for (let i = 0; i <= 5; i++) pts.push([r * lerp(1, .88, i / 5), .9 + (hh - 1.4) * i / 5]); pts.push([0, hh + (o.broken ? .3 : -.4)]); const g = lathe(pts, 16); L.add(sm, xf(g, x, y, z)); L.cyl(x, z, r * 1.05, y, y + hh);
+  const core = !o.smooth && st.col?.startsWith('wood') ? 'wood' : k, seed = Math.abs(x * 12.9 + z * 78.2) % TAU; L.cyl(x, z, r * 1.05, y, y + hh);
+  if (o.broken) { const [a, b] = snapped(seed, r, r * .92, .9, hh); L.add(sm, xf(a, x, y, z)); L.add(core, xf(b, x, y, z)); }
+  else { const pts = [[0, .9]]; for (let i = 0; i <= 5; i++) pts.push([r * lerp(1, .88, i / 5), .9 + (hh - 1.4) * i / 5]); pts.push([0, hh - .4]); L.add(sm, xf(lathe(pts, 16), x, y, z)); }
   for (const yy of o.broken ? [1.25] : [1.25, hh - 1.25, hh - .85]) L.add(st.band, xf(lathe([[r * .9, yy], [r * 1.07, yy + .02], [r * 1.07, yy + .16], [r * .9, yy + .18]], 16), x, y, z));
   if (!o.broken) for (const [a, b, w, d] of [[.62, .22, 2.0, .5], [.62, .22, .5, 2.0], [.40, .2, 2.9, .6], [.40, .2, .6, 2.9], [.2, .22, 2.7, 2.7]]) L.add(a < .3 ? k : st.eave, xf(blockGeo(r * w, b, r * d, .01), x, y + hh - a + b / 2, z));
-  else { const a = L.r() * TAU, d = r * 3.5, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; const f = lathe([[0, 0], [r * .9, 0], [r * .88, 1.8], [0, 1.9]], 14); const h0 = L.h(X, Z), h1 = L.h(X, Z + 1.85); L.add(sm, xf(f, X, h0 + r * .55, Z, Math.PI / 2 - Math.atan2(h1 - h0, 1.85), 0, 0)); }
+  else { const a = L.r() * TAU, d = r * 3.5, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; const l = 1.2 + r * 3, [f, c] = snapped(seed + 2, r * .9, r * .86, 0, l), h0 = L.h(X, Z), h1 = L.h(X, Z + l), tilt = Math.PI / 2 - Math.atan2(h1 - h0, l); L.add(sm, xf(f, X, h0 + r * .5, Z, tilt, 0, 0)); L.add(core, xf(c, X, h0 + r * .5, Z, tilt, 0, 0)); L.add(core, xf(lathe([[0, .04], [r * .6, .02], [r * .9, 0]], 16), X, h0 + r * .5, Z, tilt, 0, 0)); }
   return y + hh;
 }
 export function wall(L, x0, z0, x1, z1, h, th = 1.4, o = {}) {

@@ -20,7 +20,7 @@ export class Cine {
   }
   say(who, text, dur = 0, voice) { this.g.ui.subtitle(who, text, dur || clamp(1.4 + tr(text).length * .055, 2, 9)); if (voice) this.g.audio.play(voice); }
   update() {
-    if (!this.active) return; { const d = this.pos.distanceTo(this.look), p = this.g.post; p.focus = Math.max(1, d); p.dof = clamp((26 - d) / 14) * .8; }  const g = this.g, c = g.camera, t = G.uTime.value, s = this.shake * .02 + g.player.trauma ** 2 * .35 * g.settings.shake; c.position.copy(this.pos); const L = g.level, gy = L.ground(c.position.x, c.position.z, c.position.y + 1, 1).h + .35; if (c.position.y < gy) c.position.y = gy;
+    if (!this.active) return; { const d = this.pos.distanceTo(this.look), p = this.g.post; p.focus = Math.max(1, d); p.dof = clamp((15 - d) / 11) * .46; }  const g = this.g, c = g.camera, t = G.uTime.value, s = this.shake * .02 + g.player.trauma ** 2 * .35 * g.settings.shake; c.position.copy(this.pos); const L = g.level, gy = L.ground(c.position.x, c.position.z, c.position.y + 1, 1).h + .35; if (c.position.y < gy) c.position.y = gy;
     c.up.set(0, 1, 0); c.lookAt(this.look); c.rotateZ(this.roll + Math.sin(t * 17) * s * .3); c.position.x += (Math.sin(t * 1.3) + Math.sin(t * 2.1)) * .02 + Math.sin(t * 41) * s; c.position.y += Math.sin(t * 1.7) * .02 + Math.sin(t * 37) * s; if (Math.abs(c.fov - this.fov) > .01) { c.fov = this.fov; c.updateProjectionMatrix(); }
   }
 }
