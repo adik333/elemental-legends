@@ -32,7 +32,7 @@ export function plantRing(ter, N, o) {
         : `float on=step(off.z*.9+.05,H.g*fade*1.2);float dry=smoothstep(.52,.66,pt+(r3-.5)*.22);float cell=dry>.5?2.+step(.55,r1):step(.62,r1+smoothstep(.55,.7,dn)*.25);
       float hgt=uGH*(.62+.55*r2)*(.62+.62*dn)*(cell>.5?1.35:1.)*${(o.size || 1).toFixed(2)};hgt*=(1.-.85*smoothstep(.15,.5,sc.r))*(1.-.7*sc.a);`}
       {float up=cameraPosition.y-H.r;on*=step(r2*.8+.1,1.-smoothstep(.34,.80,up/(distance(bp,cameraPosition.xz)+.5))*smoothstep(4.,9.,up));}float t=position.y,a=r3*6.283;vec2 sd=vec2(cos(a),sin(a)),nd=vec2(-sd.y,sd.x);float w=hgt*${o.wide ? o.wide.toFixed(2) : '2.0'};
-      bp+=jit;vec2 aw=bp-uCam.xz;float pl=smoothstep(1.25,.2,length(aw))*step(uCam.y-H.r,3.);hgt*=1.-pl*.5;
+      bp+=jit;hgt*=smoothstep(.9,2.4,distance(vec3(bp.x,H.r+.3,bp.y),cameraPosition));vec2 aw=bp-uCam.xz;float pl=smoothstep(1.25,.2,length(aw))*step(uCam.y-H.r,3.);hgt*=1.-pl*.5;
       float wv=sin(uTime*1.7+bp.x*.35+bp.y*.22)*.5+vn(bp*.13-uTime*uWind.xz*.9)*1.7+sin(uTime*5.3+r1*40.)*.12;vec2 bend=uWind.xz*wv*.17+nd*(r2-.5)*.5+normalize(aw+.001)*pl*.9;
       vec2 ox=sd*position.x*w;float ny=sqrt(max(.2,1.-H.b*H.b-H.a*H.a));vec3 gp=vec3(bp.x,H.r-.035-.04*hgt,bp.y);gp.xz+=ox+bend*t*t*hgt;gp.y+=t*hgt*(1.-.2*dot(bend,bend)*t)-dot(ox,H.ba)/ny;if(on<.5)gp=vec3(0.,-1e4,0.);
       vPu=vec2((mod(cell,2.)+.004+.992*(position.x+.5))*.5,1.-(floor(cell*.5+.01)+1.-(.004+.99*t))*.25);vG=vec4(t,r1,smoothstep(.1,.5,sc.r),ds);vCell=cell;vNt=uRift*smoothstep(-10.,10.,(bp.x-bp.y)*.70711+(vn(bp*.045)-.5)*26.);vec3 objectNormal=normalize(vec3(H.b*1.1+nd.x*.38*(r1>.5?1.:-1.),1.,H.a*1.1+nd.y*.38));
@@ -56,7 +56,7 @@ export function bladeRing(ter, N, o) {
   const g = new THREE.InstancedBufferGeometry(), R = o.R, HS = R * .72; o.count = Math.round(o.count * .52); const off = new Float32Array(o.count * 3); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); for (let i = 0; i < o.count; i++) off.set([Math.random() * 2 * HS, Math.random() * 2 * HS, Math.random()], i * 3); g.setAttribute('off', new THREE.InstancedBufferAttribute(off, 3)); g.instanceCount = o.count;
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .62 });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, ter.gu);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=8.;'); Object.assign(s.uniforms, ter.gu);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec3 off;uniform sampler2D tHm,tScar;uniform float uTime,uGH;uniform vec3 uCam,uWind;uniform vec2 uFw;uniform float uRift;varying float vNt;varying vec4 vG;varying float vSide;${NOISE}${HM(ter.half, ter.cell, N)}`)
       .replace('#include <beginnormal_vertex>', `
@@ -64,9 +64,9 @@ export function bladeRing(ter, N, o) {
       float ra=k1.x*6.283,rr=sqrt(k1.y);vec2 fd=vec2(cos(ra),sin(ra));vec2 bp=cp+fd*rr*(.10+.24*tuft);vec4 H=hm(bp);vec4 sc=texture2D(tScar,bp/${ter.size.toFixed(1)}+.5);
       float fade=smoothstep(RR,RR*.7,ds),on=step(off.z*.92+.04,H.g*1.15*smoothstep(RR,RR*.6,ds+tuft*3.));float dn=vn(cp*.16);
       float hgt=uGH*(.42+.62*k2.x)*(.55+.75*dn)*(.75+.45*tuft)*(1.-.35*rr)*on;hgt*=(1.-.88*smoothstep(.15,.5,sc.r))*(1.-.7*sc.a);
-      vec2 aw=bp-uCam.xz;float pl=smoothstep(1.1,.15,length(aw))*step(uCam.y-H.r,3.);hgt*=1.-pl*.45;float t=position.y;
+      hgt*=smoothstep(.7,2.,distance(vec3(bp.x,H.r+.3,bp.y),cameraPosition));vec2 aw=bp-uCam.xz;float pl=smoothstep(1.1,.15,length(aw))*step(uCam.y-H.r,3.);hgt*=1.-pl*.45;float t=position.y;
       float wv=sin(uTime*1.7+bp.x*.35+bp.y*.22)*.5+vn(bp*.13-uTime*uWind.xz*.9)*1.7+sin(uTime*4.7+k2.y*30.)*.10;vec2 bend=uWind.xz*wv*.20+fd*(.20+.75*rr*k2.y+.35*k2.x)+normalize(aw+.001)*pl*1.2;
-      vec2 sd=normalize(vec2(-fd.y,fd.x)+(k2-.5)*.9);float w=(.0042+.0035*k2.y)*(1.+.9*smoothstep(5.,14.,ds))*(1.-t*t*.85)*step(.001,hgt);float bb=dot(bend,bend);
+      vec2 sd=normalize(vec2(-fd.y,fd.x)+(k2-.5)*.9);float w=(.0058+.0045*k2.y)*(1.+1.1*smoothstep(4.,14.,ds))*(1.-t*t*.85)*step(.001,hgt);float bb=dot(bend,bend);
       vec3 gp=vec3(bp.x,H.r-.02,bp.y);gp.xz+=sd*position.x*w+bend*t*t*hgt;gp.y+=hgt*(t-.34*min(bb,1.4)*t*t*t);if(on<.5)gp=vec3(0.,-1e4,0.);
       vG=vec4(t,k1.x,smoothstep(.1,.5,sc.r),tuft);vSide=position.x;vNt=uRift*smoothstep(-10.,10.,(bp.x-bp.y)*.70711+(vn(bp*.045)-.5)*26.);vec2 nf=-fd*t*.8*bb;vec3 objectNormal=normalize(vec3(H.b*1.1+fd.x*.34+sd.x*position.x*.45,1.,H.a*1.1+fd.y*.34+sd.y*position.x*.45));
       #ifdef USE_TANGENT
