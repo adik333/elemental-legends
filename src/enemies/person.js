@@ -69,12 +69,13 @@ export function person(S, ix, lod = 1) {
 
   // ------------------------------------------------ torso
   const long = S.robe === 'long', ply = (a, y) => { const w = Math.exp(-(((y - 1.10) / .10) ** 2)), s = smooth(1.30, 1.42, y); return .0045 * crease(a, y * 3.2, sd) * (.5 + w) + .005 * sin(a * 3 + y * 40 + 2 * sin(a * 2)) * w + .003 * sin(abs(sin(a)) * 9 + y * 24) * s; };
-  add(sheet(n(54), n(36), (u, v) => { const a = u * TAU, y = lerp(.93, 1.530 - .040 * smooth(.3, 1, cos(a)), v); return tor(a, y, .003 + ply(a, y) * smooth(1.51, 1.46, y)); }, (u, v) => v < .16 ? O.pants : O.main), wTorso);
+  add(sheet(n(54), n(36), (u, v) => { const a = u * TAU, y = lerp(.93, S.scarf ? 1.505 - .035 * cos(a) : 1.530 - .040 * smooth(.3, 1, cos(a)), v); return tor(a, y, .003 + ply(a, y) * smooth(1.51, 1.46, y)); }, (u, v) => v < .16 ? O.pants : O.main), wTorso);
   const strip = (K, w, d, col, T = 26) => { const c = curve(K); strap(v => { const [x, y] = c(v), [x2, y2] = c(min(1, v + .02)), [x1, y1] = c(max(0, v - .02)), l = Math.hypot(x2 - x1, y2 - y1) || 1, z = torZ(x, y, d), sl = (torZ(x + .004, y, d) - torZ(x - .004, y, d)) / .008, L = Math.hypot(sl, 1); return [[x, y, z], [-(y2 - y1) / l / L, (x2 - x1) / l, -(y2 - y1) / l * sl / L], [-sl / L, 0, 1 / L]]; }, w, .0045, col, wTorso, A, T); };
   const edge = u => { const a = abs(cos(u * TAU)); return a > .80 ? O.trim : O.second2 ?? O.second; };
-  add(sheet(8, 10, (u, v) => { const y = lerp(1.490, 1.30, v), x = lerp(-1, 1, u) * lerp(.054, .012, v); return [x, y, torZ(x, y, .008)]; }, O.inner), wTorso);
-  strip([[0, -.050, 1.503], [.3, -.046, 1.45], [.7, .0, 1.32], [1, .02, 1.27]], .036, .009, edge); strip([[0, .050, 1.503], [.25, .046, 1.45], [.62, -.018, 1.27], [1, -.085, 1.10]], .036, .013, edge);
-  strap(v => { const a = lerp(.72, TAU - .72, v), r = .076; return [[r * sin(a) * 1.02, 1.522 + .012 * (1 - cos(a)) * .5, -.010 + r * cos(a)], [-.20 * sin(a), 1, -.20 * cos(a)], [sin(a), 0, cos(a)]]; }, .058, .0045, edge, wSpine, A, 26);
+  add(sheet(8, 10, (u, v) => { const y = lerp(S.scarf ? 1.462 : 1.490, 1.30, v), x = lerp(-1, 1, u) * lerp(.054, .012, v); return [x, y, torZ(x, y, .008)]; }, O.inner), wTorso);
+  strip([[0, -.050, S.scarf ? 1.468 : 1.503], [.3, -.046, 1.45], [.7, .0, 1.32], [1, .02, 1.27]], .036, .009, edge); strip([[0, .050, S.scarf ? 1.468 : 1.503], [.25, .046, 1.45], [.62, -.018, 1.27], [1, -.085, 1.10]], .036, .013, edge);
+  // under a scarf the collar stays low, or its corners cut through the folds
+  strap(v => { const a = lerp(.72, TAU - .72, v), r = S.scarf ? .074 : .076; return [[r * sin(a) * 1.02, S.scarf ? 1.482 - .026 * cos(a) : 1.522 + .012 * (1 - cos(a)) * .5, -.010 + r * cos(a)], [-.20 * sin(a), 1, -.20 * cos(a)], [sin(a), 0, cos(a)]]; }, S.scarf ? .044 : .058, .0045, edge, wSpine, A, 26);
   if (S.vest) {
     add(sheet(n(48), n(26), (u, v) => { const a0 = .50, a = lerp(a0, TAU - a0, u), y = lerp(1.05, 1.474, v); return tor(a, y, .0105 + .006 * smooth(.8, 1, v) + ply(a, y) * .7); }, (u, v) => u < .028 || u > .972 ? O.trim : O.second), wTorso); both(s => { for (const [x1, r1, d] of fine ? [[.218, .096, 0], [.192, .100, .006]] : [[.218, .096, 0]]) { add(sheet(n(26), n(9), (u, v) => { const a = u * TAU, r = lerp(.089, r1, v) + d * .6 - .012 * smooth(.3, 1, cos(a + PI)) * (1 - v) + .003 * sin(a * 5 + v * 4) * v, x = lerp(.095, x1, v); return [s * x, 1.440 + r * cos(a), -.045 + r * sin(a) * .95]; }, (u, v) => v > .84 ? O.trim : O.second), wArm); } });
     // back emblem: a ring holding four drops, one per element
