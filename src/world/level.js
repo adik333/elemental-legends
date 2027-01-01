@@ -36,7 +36,8 @@ export class Level {
     if (def.water !== undefined) { this.water = new Water(def, game.pipeline.shared, this.q); this.group.add(this.water.mesh); }
   }
   h(x, z) { return this.terrain.height(x, z); }
-  mat(k) { return this.mats[k] ||= triMat(MATS[k]); }
+  /** A key ending in 2 is the same stone seen from both sides (thin carved cloth). */
+  mat(k) { if (this.mats[k]) return this.mats[k]; const m = this.mats[k] = triMat(MATS[k] ?? { ...MATS[k.slice(0, -1)], side: THREE.DoubleSide }); if (!MATS[k]) m.shadowSide = THREE.BackSide; return m; }
   // ---- static geometry -------------------------------------------------
   add(k, geo) { geo.computeBoundingBox(); const b = geo.boundingBox, key = k + '|' + Math.floor((b.min.x + b.max.x) / 2 / 105) + '|' + Math.floor((b.min.z + b.max.z) / 2 / 105); let a = this.batches.get(key); if (!a) this.batches.set(key, a = []); a.push(clean(geo)); }
   /** Weathered box: x,z centre; y is the bottom. */

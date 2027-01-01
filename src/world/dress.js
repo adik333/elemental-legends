@@ -3,6 +3,7 @@ import { ferries, dragonKite } from './festival.js';
 import * as THREE from 'three';
 import * as K from './kit.js';
 import { streamMat } from './lava.js';
+import { G, NOISE } from '../core/shaderlib.js';
 import { rockGeo, limbGeo, blockGeo, crystalGeo, xf, merge, clean, treeGeo } from './geo.js';
 import { butterflies, birds, kite } from './life.js';
 import { rng, fbm, TAU, V, lerp, smooth } from '../core/util.js';
@@ -27,11 +28,23 @@ function sampan(L, x, z, ry, sail) {
   else { const c = new THREE.CylinderGeometry(1, 1, 2.4, 14, 1, true, 0, Math.PI); put('thatch', clean(xf(c, 0, .7, 0, 0, Math.PI, Math.PI / 2))); const c2 = new THREE.CylinderGeometry(.96, .96, 2.4, 14, 1, true, 0, Math.PI), q = c2.index.array; for (let i = 0; i < q.length; i += 3) { const a = q[i]; q[i] = q[i + 1]; q[i + 1] = a; } c2.computeVertexNormals(); put('wood', clean(xf(c2, 0, .7, 0, 0, Math.PI, Math.PI / 2))); }
   g.position.set(x, 0, z); L.group.add(g); const s = x * .3 + z; L.updaters.push(() => { const t = L.game.G.uTime.value; g.position.y = L.def.water + .05 + Math.sin(t * .9 + s) * .14; g.rotation.set(Math.sin(t * .8 + s) * .05, ry + Math.sin(t * .2 + s) * .12, Math.sin(t * 1.1 + s) * .04); });
 }
+/** Smoke that rolls out of the crater and leans with the wind: round billows, lit by the sun on one side and by the lava from below. */
+function plume(at, R, H) {
+  const N = 64, g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2), r = rng(8), d = new Float32Array(N * 4); g.index = q.index; g.setAttribute('position', q.attributes.position); for (let i = 0; i < N; i++) d.set([(i + r() * .6) / N, r() - .5, r() - .5, r() * 50], i * 4); g.setAttribute('d', new THREE.InstancedBufferAttribute(d, 4)); g.instanceCount = N;
+  const m = new THREE.ShaderMaterial({ uniforms: { uTime: G.uTime, uSunDir: G.uSunDir, uSunCol: G.uSunCol, uHorizon: G.uHorizon, uR: { value: R }, uH: { value: H } }, vertexShader: `attribute vec4 d;uniform float uTime,uR,uH;varying vec2 q;varying float t,sd;void main(){t=fract(d.x+uTime*.0045);sd=d.w;q=position.xy;float s=uR*(.075+.27*pow(t,.75))*(.8+.5*fract(d.w))*smoothstep(0.,.05,t)*smoothstep(1.,.72,t);
+    vec3 c=vec3(uR*(1.25*pow(t,1.25)+d.y*(.06+.30*t)),uH*.97+uR*(.80*pow(t,.72)+d.z*.16*t),uR*d.z*(.08+.3*t));vec4 v=modelViewMatrix*vec4(c,1.);v.xy+=q*s;gl_Position=projectionMatrix*v;}`,
+    fragmentShader: `varying vec2 q;varying float t,sd;uniform float uTime;uniform vec3 uSunDir,uSunCol,uHorizon;${NOISE}
+    float f(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.28+vn(p*4.3+3.)*.17;}
+    void main(){float r=length(q);vec2 p=q*1.7+sd+vec2(0.,-uTime*.05);float n=f(p);if(r+(n-.5)*.75>.80)discard;vec2 e=vec2(.09,0.);vec2 gr=vec2(f(p+e.xy)-f(p-e.xy),f(p+e.yx)-f(p-e.yx));vec3 N=normalize(vec3(q*1.1-gr*2.6,sqrt(max(.05,1.-r*r))));
+      vec3 S=normalize((viewMatrix*vec4(uSunDir,0.)).xyz);float l=dot(N,S)*.5+.5+(n-.5)*.25,k=smoothstep(.40,.50,l)*.62+smoothstep(.66,.74,l)*.38;vec3 a=mix(vec3(.16,.10,.13),vec3(.62,.50,.50),smoothstep(0.,.85,t));
+      vec3 c=a*(uHorizon*.34+uSunCol*.15*k);c+=vec3(2.2,.55,.12)*pow(1.-t,7.)*smoothstep(.5,-.7,N.y)*(.6+.8*n);c=mix(c,uHorizon*.8,.08+.16*t);gl_FragColor=vec4(c,8.);}` });
+  const o = new THREE.Mesh(g, m); o.position.copy(at); o.frustumCulled = false; o.userData.noFar = true; return o;
+}
 function volcano(L, x, z, R, H) {
   const g = lathe([[R, 0], [R * .7, H * .16], [R * .47, H * .40], [R * .29, H * .70], [R * .17, H * .97], [R * .14, H], [R * .11, H * .93], [0, H * .90]], 40), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), a = Math.atan2(Z, X), n = fbm(Math.cos(a) * 3 + Y * .004, Math.sin(a) * 3 + Y * .01, 4, 9) - .5, k = 1 + n * .5 + .05 * Math.sin(a * 17 + n * 8); p.setXYZ(i, X * k, Y * (1 + n * .1), Z * k); } g.computeVertexNormals();
   const at = (k) => k; const m = new THREE.Mesh(g, L.mat('rockDark')); m.position.set(x, -8, z); m.userData.noFar = true; L.group.add(m); const hot = streamMat(), T = [];
   for (let i = 0; i < 7; i++) { const a = Math.PI / 2 + (i - 3) * .33, pts = [], rad = [], n = 12, e = .30 + (i * 37 % 10) / 18; for (let k = 0; k <= n; k++) { const t = k / n, h = lerp(.985, e, t), r = R * (h > .7 ? lerp(.29, .15, (h - .7) / .3) : h > .4 ? lerp(.47, .29, (h - .4) / .3) : lerp(.7, .47, (h - .16) / .24)), an = a + Math.sin(t * 6 + i) * .07, nn = fbm(Math.cos(an) * 3 + h * H * .004, Math.sin(an) * 3 + h * H * .01, 4, 9) - .5, q = 1 + nn * .5; pts.push(V(Math.cos(an) * r * q * 1.01, h * H * (1 + nn * .1) + 1, Math.sin(an) * r * q * 1.01)); rad.push(R * .018 * (1 - t * .6)); } T.push(limbGeo(pts, rad, 6, .1, i)); } const lv = new THREE.Mesh(merge(T), hot); lv.position.copy(m.position); lv.userData.noFar = true; L.group.add(lv);
-  const smoke = new THREE.MeshStandardMaterial({ color: 0xffe6dc, roughness: 1, emissive: 0x5a3038 }), B = [], r = rng(8); for (let i = 0; i < 20; i++) { const t = i / 19, s = R * lerp(.10, .34, t ** .7); B.push(xf(blob(1, i + 60), R * (t * 1.05 + (r() - .5) * .16), H * (1.02 + t * .72) + (r() - .5) * R * .1, (r() - .5) * R * .3, r(), r() * 6, 0, s, s * .8, s)); } const sm = new THREE.Mesh(merge(B), smoke); sm.position.copy(m.position); sm.userData.noFar = true; L.group.add(sm);
+L.group.add(plume(m.position, R, H));
 }
 const split = (a, n) => [a.slice(0, n), a.slice(n)];
 
