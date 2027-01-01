@@ -20,7 +20,7 @@ const natural = (dirtAt, sandY = -99) => (x, z, h, sl) => { const n = fbm(x * .0
 const P1 = [[0, 146, 5], [-6, 118, 5], [-20, 96, 5.4], [-12, 70, 3], [0, 52, 1.6], [6, 30, 3], [-30, 22, 5], [-56, 14, 6.4], [-40, -16, 8], [-12, -38, 11], [0, -62, 9], [0, -95, 8]];
 const RIV = [[360, 20], [190, 46], [92, 50], [58, 54], [20, 44], [-30, 52], [-80, 66], [-200, 60], [-360, 96]];
 const vale = {
-  id: 1, name: 'The Awakening', style: 'vale', path: P1, pathD: (x, z) => polyDist(x, z, P1), arenaFree: (x, z) => D(x, z + 95) > 31, flowers: [0xffffff, 0xffd83a, 0xff78b4, 0x8f8bff, 0xff5a48], place: 'Whispering Vale', seed: 11, radius: 172, water: 0, waves: .05, flow: [-.35, .05], layers: ['grass', 'dirt', 'rock', 'sand'], start: [0, 146, 0], music: 'forest',
+  id: 1, clear: [[9, 137, 8], [-9, 134, 8.5]], name: 'The Awakening', style: 'vale', path: P1, pathD: (x, z) => polyDist(x, z, P1), arenaFree: (x, z) => D(x, z + 95) > 31, flowers: [0xffffff, 0xffd83a, 0xff78b4, 0x8f8bff, 0xff5a48], place: 'Whispering Vale', seed: 11, radius: 172, water: 0, waves: .05, flow: [-.35, .05], layers: ['grass', 'dirt', 'rock', 'sand'], start: [0, 146, 0], music: 'forest',
   waterCol: { deep: 0x0a6a9a, shallow: 0x48d0c0, abs: [.38, .09, .07] }, grass: { base: 0x2f7a1c, tip: 0x8fd838, dry: 0xe2ee72, h: .56, flower: .03, flowerCol: 0xfff0c8, mask: (x, z) => smooth(2.2, 4.5, polyDist(x, z, P1)) },
   atmos: { zenith: 0x1766d8, horizon: 0xa9dcff, cloudLit: 0xffffff, cloudDark: 0xa4c4ee, cov: .46, sunCol: 0xfff0cf, sunGlow: .9, sunI: 4.6, az: 2.5, el: .74, ambI: 1.2, amb: 0xc0e0ff, ground: 0x8fa050, fog: .0013, fogY: 2, fogK: .07, drift: [0, .0003], exp: 1.05, sat: 1.12, lift: [.0, .008, .02], gain: [1.02, 1.01, 1] },
   weather: { leaves: 3, motes: 9, mist: .5 },
