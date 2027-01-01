@@ -16,7 +16,8 @@ const sky = (g, k) => { g.celest.next = 1e9; g.celest.start(k, 1e9, { now: true,
 export const REEL = [
   { map: 1, card: 'For a hundred years the four elements slept.', *run(g, L, P, C) {
     at(g, 0, 60, 0); g.crowd.fill?.(); C.say('', 'This valley has forgotten what fire can do.', 4); yield* C.shot(4.8, { p: [V(118, 58, 96), V(84, 44, 104), V(44, 30, 96)], l: [V(0, 26, 0), V(0, 18, 10), V(0, 12, 20)], fov: [62, 52], e: ease.linear });
-    P.abil.select('fire'); down(g, 'Mouse0', true); yield* C.shot(3.2, { p: [() => by(g, -2.1, 1.0, 1.9), () => by(g, -1.6, 1.5, 1.2)], l: [() => by(g, .1, 1.3, .3), () => by(g, .1, 1.5, .2)], fov: [48, 38] }); down(g, 'Mouse0', false); yield* C.shot(.9, { p: [() => by(g, 1.6, 1.2, -2.8), () => by(g, 1.3, 1.3, -3)], l: [() => by(g, 0, 1.5, 12)], fov: [58, 66] });
+    at(g, 0, 114, Math.PI); P.abil.select('fire'); yield .1; down(g, 'Mouse0', true); yield* C.shot(2.6, { p: [() => by(g, -2.3, .8, 3), () => by(g, -1.5, 1.2, 2.1)], l: [() => by(g, .2, 1.45, 0), () => by(g, .1, 1.5, 0)], fov: [52, 42], e: ease.linear }); down(g, 'Mouse0', false);
+    at(g, 0, 117, 0); yield .05; down(g, 'Mouse0', true); yield* C.shot(1.9, { p: [() => by(g, 2.9, .8, -3.6), () => by(g, 2.2, 1.0, -3.0)], l: [() => by(g, -1.4, 2.5, 9)], fov: [66, 58], e: ease.linear }); down(g, 'Mouse0', false);
   } },
   { map: 2, card: 'Then somebody woke who carries all of them.', *run(g, L, P, C) {
     at(g, 0, 24, 0); crowd(g, ['raider', 'raider', 'knight', 'raider', 'raider'], 9); yield .1; act(g, 'earth', 's1'); yield* C.shot(1.7, { p: [() => by(g, 3.6, 1.1, -3.4), () => by(g, 4.6, 1.7, -2.8)], l: [() => by(g, -.4, 1.5, 5), () => by(g, -.6, 2.2, 8)], fov: [58, 64], e: ease.out }); act(g, 'earth', 's3'); yield* C.shot(2.5, { p: [() => by(g, -4, 1.4, -4.6), () => by(g, -5.6, 4.2, -6.6)], l: [() => by(g, 0, 1.5, 3), () => by(g, 0, 1.4, 5)], fov: [58, 70], e: ease.out });
