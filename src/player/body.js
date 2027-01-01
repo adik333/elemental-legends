@@ -10,6 +10,7 @@ import { Jet } from '../fx/jet.js';
 import { Acro } from './acro.js';
 import { Ride } from './ride.js';
 import { move } from './moves.js';
+import { Idle } from './idle.js';
 import { pickMove, STAND, HAND, LEAD, TRICK, GUARD } from './style.js';
 import { V, clamp, damp, lerp, rand, smooth, angDiff, TAU, HUE } from '../core/util.js';
 
@@ -116,6 +117,7 @@ export class Hero {
     // torso and head follow the aim
     const lv = 1 - Math.max(this.flyK, this.swimK) * .5, cast = clip || P.abil.hold || hold > 0; this.tw = damp(this.tw || 0, (cast ? tw : tw * .35) * ak * (1 - this.stK), 12, dt); const tp = cast && !fly && !swim ? pt * .55 : 0; this.tp = damp(this.tp || 0, tp, 12, dt); if (Math.abs(this.tw) + Math.abs(this.tp) > .01) { R._twist('Spine', -this.tp * .5, this.tw * .45 * lv, 0); R._twist('Spine2', -this.tp * .5, this.tw * .45 * lv, 0); }
     R._twist('Head', clamp(-pt * .5 - this.pitch * (.55 + .28 * this.flyK) + this.tp * .3, -1.12, .6), clamp(tw - this.tw * .9, -.8, .8) * .7 * own * (1 - this.stK), 0);
+    if (P === this.g.player) { const I = this.idle ||= new Idle(this); if (I.update(dt, P, still > .95 && calm && this.ready <= 0 && mw < .05 && !clip && !P.abil.hold && P.third > .9 && this.vis === 2 && !this.g.cine.active && !(P.rise > .01) && !(hold > 0)) > .02) I.pose(R); }
     { const b = Math.sin(t * 1.7 + this.stT) * .014 * (1 - this.flyK); R._twist('Spine1', -b, 0, 0); }
     // hands trace the first-person clip, so each ability has its own body language
     const q = this._q ||= new THREE.Quaternion(), S0 = this._s0 ||= V(), T0 = this._t0 ||= V(), E = this._e ||= V(), D = this._d ||= V(), Hd = this._h ||= V(), iq = this._iq ||= new THREE.Quaternion(), cq = this._cq ||= new THREE.Quaternion(), eu = this._eu ||= new THREE.Euler(0, 0, 0, 'YXZ'); R.root.getWorldQuaternion(iq).invert(); cq.setFromEuler(eu.set(pt * .85, P.yaw, 0)); B.Neck.getWorldPosition(Hd); Hd.y += .1;
@@ -126,7 +128,7 @@ export class Hero {
       const ca = clamp((la * la + L * L - lb * lb) / (2 * la * L), -1, 1), sa = Math.sqrt(1 - ca * ca); E.set(side * .75, -1, .25).applyQuaternion(cq); E.addScaledVector(D, -E.dot(D)).normalize(); E.multiplyScalar(la * sa).addScaledVector(D, la * ca); const u = this._u ||= V(); u.copy(E).applyQuaternion(iq); R._aim(n + 'Arm', [u.x, u.y, u.z], wt); u.copy(T0).sub(S0).sub(E).applyQuaternion(iq); R._aim(n + 'ForeArm', [u.x, u.y, u.z], wt);
       u.set(-Math.sin(s.rot.y) * .6, Math.sin(s.rot.x), -Math.cos(s.rot.x)).applyQuaternion(cq).applyQuaternion(iq); R._aim(n + 'Hand', [u.x, u.y, u.z], wt * .85);
     }
-    const near = this.g.camera.position.distanceToSquared(P.pos); if (near < 700 && this.vis === 2) this._fingers(dt, H, clip || P.abil.hold, A); if (near < 1400) this._feet(dt, P, fly, swim, A);
+    const near = this.g.camera.position.distanceToSquared(P.pos); if (near < 700 && this.vis === 2) this._fingers(dt, H, clip || P.abil.hold, A); if (near < 1400) this._feet(dt, P, fly, swim, A); if (this.idle?.on) this.idle.draw(dt, P);
   }
   /** Fists, blades and open palms. */
   _fingers(dt, H, cast, A) {
