@@ -26,7 +26,7 @@ export class Skim {
   _puff(P, at, ...a) { const F = this.g.fx; if (P.gt === 'water') F.splash(at, 4, .55); else F.dust(at, ...a); }
   _start(P) {
     const g = this.g, F = g.fx, el = this.b.el, own = P === g.player, c = V(P.pos.x, P.pos.y + .2, P.pos.z); this.el = el; if (!this._near(P)) return; F.ring(c, 2.6, PAL[el].c, .42, .22); F.dust(P.pos, 9, 1, 5); if (el === 'fire') F.flash(c, PAL.fire.light, 9, 9, .25); if (el === 'water') F.splash(P.pos, 16, .9); if (el === 'earth') { F.debris(P.pos, 8, 5, .13, 4); g.shakeAt?.(P.pos, .22, 14); }
-    if (own) { g.audio.play({ fire: 'ignite', water: 'freeze', earth: 'rockpull', air: 'gust', storm: 'zap' }[el], null, .55); P.fovKick = Math.max(P.fovKick || 0, 9); }
+    if (own) { g.audio.play({ fire: 'ignite', water: 'freeze', earth: 'rockpull', air: 'gust', storm: 'zap' }[el], null, .55); P.fovKick = Math.max(P.fovKick || 0, 9); if (!g.arena && !g.reel && !g.flyLock && g.prog && !g.prog.rode) { g.prog.rode = true; g.prog.save?.(); g.ui.tip('Your element carries you now. Keep running: it will cross water too.', 8); } }
   }
   _stop(P) { if (!this._near(P)) return; const F = this.g.fx; F.dust(P.pos, 8, 1, 4.5, .8); if (this.el === 'water') F.splash(P.pos, 10, .6); if (this.el === 'earth') F.debris(P.pos, 6, 4, .11, 3); }
   /** How high the body is carried. */
