@@ -3,6 +3,7 @@ import { V, ease, clamp } from '../core/util.js';
 import { ride, actor } from './missions3.js';
 import { SkyShip } from './ships.js';
 import { flame } from '../enemies/drake.js';
+import { titles } from './titles.js';
 
 const down = (g, k, on) => { const I = g.input, c = I.keys[k] || k; I.down[c] = on; if (on) I.pressed[c] = true; };
 /** The hero's hands, moved by the director. */
@@ -63,6 +64,8 @@ export const REEL = [
     g.enemies.clear(); P.freeFly = true; P.pos.set(0, 150, 60); P.vel.set(0, 4, -26); P.flying || P.toggleFly(); P.yaw = 0; P.pitch = .16; g.body.flyK = 1; down(g, 'fwd', true); down(g, 'sprint', true); g.ui.logo(true); yield* C.shot(5, { p: [() => by(g, -3.4, -.6, 3), () => by(g, -9, -4, -16)], l: [() => by(g, 0, .6, 0), () => by(g, -4, 3, 6)], fov: [56, 62], e: ease.linear, fn: () => { P.en = 999; P.yaw = 0; P.pitch = .16; } });
   } },
 ];
+/** The opening titles, on their own. */
+REEL.open = { map: 1, card: 'A story about a fire that refused to go out.', *run(g, L, P, C) { yield* titles(g, C); } };
 /** One chapter as a mission, so that the engine treats it like any other. */
 export const reelDef = i => ({ id: REEL[i].map, lv: 20, xp: 0, trial: true, free: true, reel: i, stages: [{ cp: null, xp: 0, *run(M, g, L) {
   const C = g.cine, P = g.player; g.godMode = true; g.bossMusic = i > 0; P.third = 1; P.camD = 5; C.begin({ skip: false }); C.freeze = false; g.ui.fade(1, 0); yield .1; g.ui.story(false); g.ui.fade(0, .45); yield* REEL[i].run(g, L, P, C); g.ui.fade(1, .5); yield .55; g.input.down = {}; g.reelNext = i + 1; yield () => false; } }] });

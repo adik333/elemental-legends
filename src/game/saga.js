@@ -8,6 +8,7 @@ import { teach, t as tr } from '../core/i18n.js';
 import { limbGeo, rockGeo, merge } from '../world/geo.js';
 import { PAL, T } from '../fx/fx.js';
 import { EP, WHO } from './script.js';
+import { titles } from './titles.js';
 
 const EL = { B: 'earth', L: 'air', N: 'water', T: 'storm', S: 'fire' };
 const face = k => k === 'Z' ? ZIORA : k === 'L' ? LIAN : EL[k] ? MASTERS[EL[k]] : k === 'Y' ? SAGE : FOLK[2];
@@ -46,7 +47,9 @@ export function* talk(M, g, lines, o = {}) {
 
 // ================================================================ recap, title and teaser
 /** Painted memories of the last episode, with a voice over them. */
-export function* recap(M, g) { const E = M.def.ep; if (!E?.prev || g.settings.recap === false) return; yield* g.cine.play((function* () { g.ui.fade(1, 0); yield .1; g.ui.fade(0, .6); g.ui.story(null, E.id === 1 ? 'Long ago' : 'Previously'); yield 1.5; for (const [img, text] of E.prev) { const d = clamp(1.8 + tr(text).length * .058, 3, 8); g.ui.story(img, text); yield d; } g.ui.fade(1, .3); yield .35; g.ui.story(false); })(), { cut: true }); g.ui.story(false); }
+export function* recap(M, g) { const E = M.def.ep; if (!E?.prev || g.settings.recap === false) return; yield* g.cine.play((function* () { g.ui.fade(1, 0); yield .1; g.ui.fade(0, .6); g.ui.story(null, E.id === 1 ? 'Long ago' : 'Previously'); yield 1.5; for (const [img, text] of E.prev) { const d = clamp(1.8 + tr(text).length * .058, 3, 8); g.ui.story(img, text); yield d; } g.ui.fade(1, .3); yield .35; g.ui.story(false); })(), { cut: true }); g.ui.story(false); if (E.id === 1) yield* opening(g); }
+/** The opening of the series: once, before the first episode. */
+function* opening(g) { yield* g.cine.play(titles(g, g.cine), { cut: true }); g.ui.fade(1, 0); }
 export function title(M, g) { const E = M.def.ep; if (E) g.ui.episode(E.book, E.n, E.title); }
 export function* teaser(M, g) { const E = M.def.ep; if (!E?.tease) return; yield* talk(M, g, E.tease, { cast: E.teaseCast }); yield* g.cine.play((function* () { g.ui.fade(1, 0); g.ui.story(null, E.last ? 'The end of the book' : 'To be continued'); g.audio.play('stinger', null, .6); g.ui.fade(0, .5); yield 2.2; g.ui.fade(1, .3); yield .35; g.ui.story(false); })(), { cut: true }); g.ui.story(false); }
 
