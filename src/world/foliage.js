@@ -79,6 +79,27 @@ export function bladeRing(ter, N, o) {
   };
   m.customProgramCacheKey = () => 'blade' + [R, o.blades, ter.size, ter.half].join(); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.receiveShadow = true; q.userData.noFar = true; return q;
 }
+/** Fallen leaves and petals on any dry ground, lying in drifts; a few of them skip along with the wind. o: { count, R, col: [three colours], size, water } */
+export function litterRing(ter, N, o) {
+  const g = new THREE.InstancedBufferGeometry(), R = o.R, HS = R * .72, off = new Float32Array(o.count * 3); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, -.46, .30, -.1, 0, 0, 1, .46, .30, -.1, 0, 0, 0], 3)); g.setIndex([0, 1, 4, 1, 2, 4, 0, 4, 3, 4, 2, 3]); for (let i = 0; i < o.count; i++) off.set([Math.random() * 2 * HS, Math.random() * 2 * HS, Math.random()], i * 3); g.setAttribute('off', new THREE.InstancedBufferAttribute(off, 3)); g.instanceCount = o.count;
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8 }), u = { ...ter.gu, uL: { value: o.col.map(c => new THREE.Color(c)) }, uWl: { value: o.water ?? -1e3 } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=8.;').replace('#include <common>', '#include <common>\nuniform vec3 uL[3];varying vec2 vL;').replace('#include <map_fragment>', 'vec3 lc=vL.x<.45?uL[0]:vL.x<.8?uL[1]:uL[2];diffuseColor.rgb=lc*(.62+.55*fract(vL.x*17.3))*(1.-.35*vL.y);');
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec3 off;uniform sampler2D tHm,tScar;uniform float uTime,uWl;uniform vec3 uCam,uWind;uniform vec2 uFw;varying vec2 vL;${NOISE}${HM(ter.half, ter.cell, N)}`)
+      .replace('#include <beginnormal_vertex>', `
+      float RR=${R.toFixed(1)};float r1=h21(off.xy*1.7),r2=h21(off.yx*2.3),r3=h21(off.xy*.9+4.);float go=step(.93,r3),ph=uTime*(.5+.5*r1)+r2*40.;vec2 of2=off.xy+go*(uWind.xz*uTime*(.7+.8*r1)+vec2(sin(ph),cos(ph*1.3))*.5);
+      vec2 bc=uCam.xz+uFw*RR*.42;vec2 bp=bc+mod(of2-bc,RR*1.44)-RR*.72;vec4 H=hm(bp);vec4 sc=texture2D(tScar,bp/${ter.size.toFixed(1)}+.5);float ds=distance(bp,uCam.xz);
+      float drift=smoothstep(.36,.62,vn(bp*.33)*.6+vn(bp*.085+5.)*.4),on=step(off.z*.97+.02,(.10+.90*drift)*smoothstep(RR,RR*.6,ds)*(1.-.55*H.g))*step(uWl+.12,H.r)*step(sc.r,.3);
+      float an=r1*6.283+go*ph*2.,fl=go*abs(sin(ph*2.3)),sz=${(o.size || .062).toFixed(3)}*(.6+.9*r2)*(1.+.8*smoothstep(6.,20.,ds))*on;vec3 q=position;q.y*=(r3>.5?1.:-.4);float tl=(r2-.5)*.7+go*ph*3.;q.yz=mat2(cos(tl),sin(tl),-sin(tl),cos(tl))*q.yz;q.xz=mat2(cos(an),sin(an),-sin(an),cos(an))*q.xz;
+      float ny=sqrt(max(.2,1.-H.b*H.b-H.a*H.a));vec3 gp=vec3(bp.x,H.r+.022+fl*.28,bp.y)+q*sz;gp.y-=dot(q.xz*sz,H.ba)/ny;if(on<.5)gp=vec3(0.,-1e4,0.);vL=vec2(fract(r2*7.1+r1),step(abs(position.x),.01));
+      vec3 objectNormal=normalize(vec3(H.b,1.,H.a)+vec3(q.x,0.,q.z)*.35);
+      #ifdef USE_TANGENT
+      vec3 objectTangent=vec3(1.,0.,0.);
+      #endif`).replace('#include <begin_vertex>', 'vec3 transformed=gp;');
+  };
+  m.customProgramCacheKey = () => 'litter' + [R, o.size, ter.size, ter.half].join(); const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.receiveShadow = true; q.userData.noFar = true; return q;
+}
 /** Fern crowns: bent cards leaning outwards. Unit scale is about 1.3 m wide. */
 export function fernGeo() {
   const P = [], N = [], U = [], I = []; let v = 0; for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + .3, c = Math.cos(a), s = Math.sin(a), f = i % 2 ? 1 : -1; for (let k = 0; k <= 3; k++) for (let x = -1; x <= 1; x++) { const t = k / 3, o = f * (.05 + t * t * .16), y = t * .62 * (1 - .10 * x * x); P.push(c * x * .64 - s * o, y - .03, s * x * .64 + c * o); const n = new THREE.Vector3(c * x * .6 - s * o * 2, 1, s * x * .6 + c * o * 2).normalize(); N.push(n.x, n.y, n.z); U.push((1.004 + (x + 1) / 2 * .992) / 2, (.004 + t * .99) / 4); if (k < 3 && x < 1) { const q = v + k * 3 + x + 1; I.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); } } v += 12; }
