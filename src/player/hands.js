@@ -124,7 +124,7 @@ export class Hands {
   /** Camera-local position of a palm. */
   palm(k, out = V()) { const s = this.side[k]; return out.copy(s.palm); }
   /** Palm in world space, corrected for the narrower view-model lens. */
-  palmWorld(k, out = V()) { const b = this.game.player.body; if (b?.vis === 2 && !this.game.cine.active) return b.palm(k, out); this.palm(k, out); const c = this.game.camera, f = Math.tan(c.fov * Math.PI / 360) / Math.tan(this.cam.fov * Math.PI / 360); out.x *= f; out.y *= f; return out.applyMatrix4(c.matrixWorld); }
+  palmWorld(k, out = V()) { const b = this.game.player.body; if (b?.vis === 2) return b.palm(k, out); this.palm(k, out); const c = this.game.camera, f = Math.tan(c.fov * Math.PI / 360) / Math.tan(this.cam.fov * Math.PI / 360); out.x *= f; out.y *= f; return out.applyMatrix4(c.matrixWorld); }
   update(dt, P) { const h = HUE.on; HUE.on = P?.abil?.blue ? 1 : 0; this._update(dt, P); HUE.on = h; }
   _update(dt, P) {
     if (!this.side.r) return; const t = G.uTime.value, g = this.game; this.t += dt * (this.speed || 1); this.kick = damp(this.kick, 0, 9, dt); this.elK = damp(this.elK, 1, 4, dt);

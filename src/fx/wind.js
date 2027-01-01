@@ -34,9 +34,9 @@ void main(){float e=1.-abs(vU.y),n=vn(vec2(vU.x*5.+vU.z,vU.y*1.8+vU.z*3.)),b=vn(
  vec3 c=mix(uEdge,uC,smoothstep(.22,.62,d))*(1.+uHot);gl_FragColor=vec4(c*a,a*(1.-uHot*.35));}`;
 /** mode: funnel | cone | ring | ball. Returns { m, u, set(dt) } — set runs its own clock. */
 export function wind(S, mode, o = {}) {
-  const u = { uTime: G.uTime, uT: { value: Math.random() * 9 }, uP: { value: o.p ?? 1 }, uA: { value: o.a ?? 1 }, uR: { value: o.R ?? 1 }, uH: { value: o.H ?? 1 }, uW: { value: o.W ?? .2 }, uSpan: { value: o.span ?? 2.2 }, uSpin: { value: o.spin ?? 6 }, uC: { value: new THREE.Color(...(o.c || [1.45, 1.60, 1.62])) }, uEdge: { value: new THREE.Color(...(o.e || [.50, .80, 1.02])) }, uHot: { value: o.hot ?? 0 } };
+  const u = { uTime: G.uTime, uT: { value: Math.random() * 9 }, uP: { value: o.p ?? 1 }, uA: { value: o.a ?? 1 }, uR: { value: o.R ?? 1 }, uH: { value: o.H ?? 1 }, uW: { value: o.W ?? .2 }, uSpan: { value: o.span ?? 2.2 }, uSpin: { value: o.spin ?? 6 }, uC: { value: new THREE.Color(...(o.c || GALE.white.c)) }, uEdge: { value: new THREE.Color(...(o.e || GALE.white.e)) }, uHot: { value: o.hot ?? 0 } };
   const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: mats[mode] ||= vert(mode), fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   const m = new THREE.Mesh(strips(o.n ?? 20), mat); m.frustumCulled = false; m.layers.set(LAYER.FX); m.renderOrder = 7; (o.parent || S.group).add(m);
   return { m, u, set(dt) { u.uT.value += dt; }, end() { m.removeFromParent(); mat.dispose(); } };
 }
-export const GALE = { white: { c: [1.45, 1.60, 1.62], e: [.50, .80, 1.02] }, fire: { c: [5.4, 2.9, .8], e: [2.6, .5, .05] }, blue: { c: [2.2, 4.2, 6.2], e: [.10, .55, 3.2] }, dark: { c: [2.6, 1.5, 4.2], e: [.35, .12, .8] } };
+export const GALE = { white: { c: [1.34, 1.50, 1.54], e: [.17, .46, .70] }, fire: { c: [5.4, 2.9, .8], e: [2.6, .5, .05] }, blue: { c: [2.2, 4.2, 6.2], e: [.10, .55, 3.2] }, dark: { c: [2.6, 1.5, 4.2], e: [.35, .12, .8] } };
