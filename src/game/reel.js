@@ -34,8 +34,8 @@ export const REEL = [
     at(g, 0, 236, 0); P.abil.select('air'); yield* C.shot(4.6, { p: [V(5, L.h(5, 214) + 2.2, 214), V(3, L.h(3, 190) + 5, 192), V(-4, L.h(0, 160) + 26, 166)], l: [V(0, L.h(0, 170) + 5, 170), V(0, L.h(0, 120) + 9, 120), V(0, 36, 0)], fov: [66, 56], e: ease.linear });
     const fly = (x, y, z, yaw) => { P.freeFly = true; P.pos.set(x, y, z); P.vel.set(-Math.sin(yaw) * 24, 0, -Math.cos(yaw) * 24); P.flying || P.toggleFly(); P.yaw = yaw; P.pitch = 0; g.body.flyK = 1; down(g, 'fwd', true); }; fly(34, 58, 190, .28);
     yield* take(C, .2, 3.6, { p: [() => by(g, 4.6, 1.5, 5.2), () => by(g, 3.2, 2.4, -5.5)], l: [() => by(g, 0, .3, 0), () => by(g, -.6, .1, 4)], fov: [60, 72], e: ease.linear, fn: t => { P.en = 999; P.yaw = .28 - Math.sin(t * Math.PI) * .22; P.pitch = -.05 + t * .10; } });
-    down(g, 'fwd', false); P.freeFly = false; if (P.flying) P.toggleFly(); at(g, 0, 196, 0); crowd(g, ['knight', 'raider', 'champion', 'raider', 'knight'], 14, 3.4); yield* take(C, .1, 2.4, { p: [() => by(g, -2.6, .6, 4.6), () => by(g, 2.2, 1.0, 4.2)], l: [() => by(g, 0, 1.7, 0), () => by(g, 0, 2.3, 0)], fov: [62, 52], e: ease.linear }, () => { act(g, 'air', 'ult'); });
-    yield* C.shot(2.6, { p: [() => by(g, 2.6, 1.3, -5), () => by(g, 3.6, 2.4, -6.6)], l: [() => by(g, -.2, 2.1, 4), () => by(g, -.4, 2.6, 7)], fov: [60, 68], e: ease.out });
+    down(g, 'fwd', false); P.freeFly = false; if (P.flying) P.toggleFly(); at(g, 0, 196, 0); crowd(g, ['knight', 'raider', 'champion', 'raider', 'knight'], 15, 3.4); yield* take(C, .1, 1.34, { p: [() => by(g, -2.6, .6, 4.6), () => by(g, 2.2, 1.0, 4.2)], l: [() => by(g, 0, 1.7, 0), () => by(g, 0, 2.3, 0)], fov: [62, 52], e: ease.linear }, () => { act(g, 'air', 'ult'); });
+    yield* C.shot(2.5, { p: [() => by(g, 2.3, .9, -4.6), () => by(g, 3.8, 1.9, -7.4)], l: [() => by(g, -.2, 2.3, 4), () => by(g, -.2, 4.2, 8)], fov: [62, 70], e: ease.out });
   } },
   { map: 4, card: 'Every element carries its master.', *run(g, L, P, C) {
     const Y = 1.963, go = (el, x = -22, z = 158) => dashOff(g, el, x, z, Y);
