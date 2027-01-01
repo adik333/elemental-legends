@@ -1,5 +1,6 @@
 // Russian: the series, the wide country, cinema, the new home screen.
 export const RU5 = {
+  'Change of element': 'Смена стихии', 'Their captain has fallen and the rest lose heart. Strike now!': 'Их командир пал, остальные растерялись. Бей сейчас!', 'They have learned to dodge this element. Change it: the first blow of a new one hits harder.': 'Они привыкли к этой стихии и уворачиваются. Смени её: первый удар новой стихией бьёт сильнее.',
   Episodes: 'Серии', 'Continue episode {}': 'Продолжить серию {}', 'Next: episode {}': 'Дальше: серия {}', 'Play the first episode': 'Смотреть первую серию', 'Watch the last episode again': 'Пройти последнюю серию снова',
   'Every realm, no enemies': 'Все земли, без врагов', 'Finish the episode before it': 'Сначала пройди предыдущую серию', Trailer: 'Трейлер', 'Next episode': 'Следующая серия',
   // twenty-two challenges
