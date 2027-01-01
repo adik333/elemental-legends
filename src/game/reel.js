@@ -1,5 +1,6 @@
 // The trailer. The game films itself: every shot is played live by the engine, with real spells, real dragons and no video files.
-import { V, ease, clamp } from '../core/util.js';
+import { V, TAU, ease, clamp, lerp, smooth } from '../core/util.js';
+import { ZIORA } from '../enemies/person.js';
 import { ride, actor } from './missions3.js';
 import { SkyShip } from './ships.js';
 import { flame } from '../enemies/drake.js';
@@ -53,6 +54,15 @@ export const REEL = [
     yield* C.shot(3.3, { p: [V(16, L.h(16, 70) + 22, 70), V(12, L.h(12, 78) + 24, 78)], l: [() => d.center(V())], fov: [64, 72], fn: t => g.shake(.05 * t) }); d.gone = true;
     const S = ride(g.mission, g, L, [0, 110, 200, Math.PI], { fresh: true }); down(g, 'fwd', true); down(g, 'sprint', true); P.yaw = 0; P.pitch = -.02; const f = [actor(g, 'frost', .9, [-16, 118, 120], Math.PI, { to: V(-40, 128, -300), sp: 30 }), actor(g, 'night', .95, [24, 104, 100], Math.PI, { to: V(60, 120, -300), sp: 30 })];
     yield* take(C, .2, 2.6, { p: [() => S.pos.clone().add(V(23, 5, -20)), () => S.pos.clone().add(V(21, 8, 2))], l: [() => S.center(V()).add(V(0, 1.4, 0))], fov: [56, 64], e: ease.linear }); down(g, 'Mouse0', true); yield* C.shot(3, { p: [() => S.pos.clone().add(V(-34, 5, 4)), () => S.pos.clone().add(V(-28, 7, -12))], l: [() => S.pos.clone().add(V(0, 1, -17))], fov: [60, 66], e: ease.linear, fn: () => { P.en = 999; } }); down(g, 'Mouse0', false); f.forEach(q => { q.gone = true; });
+  } },
+  { map: 5, card: 'She was taught to win. He was taught to hold on.', *run(g, L, P, C) {
+    sky(g, 'comet'); at(g, 0, -47, 0); P.blue = false; P.abil.select('fire'); const E = g.enemies, y = P.pos.y, B = E.spawn('flamecaller', 0, -65, { y, person: ZIORA, name: '', master: true, skill: 1, fly: false, powK: 1 }), M = B.mage; B.brain = () => { B.steer.set(0, 0, 0); M.yaw = Math.PI; M.pitch = 0; B.yaw = TAU; }; M.blue = true; B.hp = B.maxHp = 9999; const cast = (A, id) => { A.busy = 0; A.cd = {}; A.p.en = 999; A.want = false; A.try(id, true); }, z = (x, h, w) => V(x, y + h, w), hers = (x, h, d) => V(B.pos.x + x, y + h, B.pos.z + d);
+    yield* take(C, .15, 2.3, { p: [z(2.6, .5, -42.2), z(1.5, .9, -43.2)], l: [z(-.4, 2.0, -52), z(-.2, 1.7, -56)], fov: [56, 46], e: ease.out }, () => { cast(M.abil, 'fireBlast'); });
+    yield* take(C, .1, 1.9, { p: [hers(3.0, .7, 4.6), hers(1.7, 1.15, 3.2)], l: [hers(-.1, 1.35, 0), hers(0, 1.45, 0)], fov: [46, 40], e: ease.io }, () => { M.abil.cancel(); M.hands.play('inferno'); M.castGlow = 1; });
+    g.clash.start(B, 'fire', 'fire', { auto: t => t < 4.7 ? .5 - .15 * smooth(.9, 3.2, t) + .03 * Math.sin(t * 9) : lerp(.35, .95, ease.io(clamp((t - 4.7) / .9))) });
+    yield* C.shot(2.2, { p: [z(13, .9, -57), z(12.2, 1.4, -55.4)], l: [z(0, 1.9, -56), z(0, 1.9, -55.8)], fov: [50, 47], e: ease.out });
+    yield* C.shot(1.3, { p: [() => by(g, 1.15, 1.42, 2.2), () => by(g, .85, 1.5, 1.75)], l: [() => by(g, 0, 1.5, .1)], fov: [40, 36], e: ease.linear }); yield* C.shot(1.3, { p: [hers(-1.15, 1.35, 2.2), hers(-.85, 1.42, 1.8)], l: [hers(0, 1.42, .1)], fov: [40, 36], e: ease.linear });
+    yield* C.shot(1.15, { p: [z(-10.5, .7, -54), z(-12.5, 1.6, -51)], l: [z(0, 2.0, -57), z(0, 2.6, -60)], fov: [56, 64], e: ease.io }); g.post.flash = .7; yield* C.shot(1.9, { p: [z(5, 1.0, -41), z(4, 1.9, -43.5)], l: [() => by(g, 0, 1.2, 2), () => by(g, 0, 1.5, 1)], fov: [52, 46], e: ease.out }); g.clash.stop();
   } },
   { map: 7, card: 'The star is coming back.', *run(g, L, P, C) {
     sky(g, 'comet'); at(g, 0, 196, 0); P.blue = true; const S = [[-50, 60, 34, .4], [70, 40, 62, 2.2], [0, -20, 84, 3.6], [-90, -10, 70, 5]].map(([x, z, y, a]) => new SkyShip(g, { c: [x, z], R: 60, y: y + 26, a, sp: 7, hp: 1 }));

@@ -65,7 +65,7 @@ export class Abilities {
   _try(id, quiet) {
     if (this.busy > 0 && !['dash', 'convergence', 'flash'].includes(id)) return false; if (this.g.arena && this.g.arena.frozen) return false; if (!this.can(id, quiet)) return false; const a = ABILITIES[id]; if (this.local) this.g.mission?.onCast?.(id, a.el);
     if (this.hold) this.cancel(); if (a.charge || a.hold) { this.hold = id; this.charge = 0; this.ht = 0; this.holdClip = CLIP[id]; this.H.play(this.holdClip); this['start_' + id]?.(); if (a.hold) this._acro(id); else this.p.body?.wind(id, this.p); this.p.onCast?.(id, 0, 1); return true; }
-    this.spend(id); this.busy = .3; this.p.castGlow = 1; this._acro(id); this.p.onCast?.(id, 0, 0); this._cast(id); return true;
+    if (this.local && (id === 'gust' || id === 'blade') && this.g.clash?.answer(this, .5)) { this.spend(id); return true; } this.spend(id); this.busy = .3; this.p.castGlow = 1; this._acro(id); this.p.onCast?.(id, 0, 0); this._cast(id); return true;
   }
   /** Bodies answer spells: every art has its own blow, leap, turn or stance. */
   _acro(id, c = 0) {
@@ -76,9 +76,9 @@ export class Abilities {
   _holding(dt, on) {
     const id = this.hold, a = ABILITIES[id]; this.ht += dt; if (this.p.avail[a.el] === false) { this.deny(this.why[a.el], a.el); this.cancel(); this.cd[id] = .4; return; }
     if (a.charge) { this.charge = clamp((this.ht - .16) / .95); this['charge_' + id]?.(dt, this.charge); if (!on && this.ht > .07) this.release(this.charge); }
-    else { const k = { beam: 1 - this.pr.v('beamCost'), shield: 1 - this.pr.v('shCost') }[id] ?? 1, cost = a.cost * dt * k * (this.g.celest?.cheap(a.el, this.p) ?? 1); if (!on || this.p.en < cost || a.max && this.ht > a.max) { this.cancel(); this.cd[id] = a.cd; return; } this.p.en -= cost; this.p.enWait = .4; this['tick_' + id](dt); }
+    else { if (this.local && id === 'beam' && this.ht > .3 && !this.bm?.cl) { (this.bm ||= {}).cl = true; if (this.g.clash?.answer(this, 1)) return; } const k = { beam: 1 - this.pr.v('beamCost'), shield: 1 - this.pr.v('shCost') }[id] ?? 1, cost = a.cost * dt * k * (this.g.celest?.cheap(a.el, this.p) ?? 1); if (!on || this.p.en < cost || a.max && this.ht > a.max) { this.cancel(); this.cd[id] = a.cd; return; } this.p.en -= cost; this.p.enWait = .4; this['tick_' + id](dt); }
   }
-  release(c) { const id = this.hold; this.hold = null; this.H.stop(this.holdClip); this.spend(id, 1 + c * 1.3); this.busy = .16; this.p.castGlow = 1.2; this._acro(id, c); this.p.onCast?.(id, c, 3); this._cast(id, c); this.charge = 0; }
+  release(c) { const id = this.hold; if (this.local && c > .45 && this.g.clash?.answer(this, c)) { this.spend(id, 1 + c * 1.3); return; } this.hold = null; this.H.stop(this.holdClip); this.spend(id, 1 + c * 1.3); this.busy = .16; this.p.castGlow = 1.2; this._acro(id, c); this.p.onCast?.(id, c, 3); this._cast(id, c); this.charge = 0; }
   /** Seen from outside, a shot leaves with the fist or the foot, not before it. */
   _cast(id, c) { const d = this.p.body?.vis === 2 && this.lead ? LEAD[id] : 0; if (d) this.after(d, () => { if (!this.p.dead) this[id](c); }); else this[id](c); }
   clip(id) { return CLIP[id]; }
