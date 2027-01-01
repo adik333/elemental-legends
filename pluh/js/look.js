@@ -90,7 +90,7 @@ out vec2 vUv; flat out vec4 fCol; flat out float fShade;
 void main(){ vec2 q=(aQ-.5)*aPos.zw; float a=aForm.x*.8, b=aForm.y*.8; q=mat2(1.+a,b,b,1.-a)*q; vec2 p=aPos.xy+q+uShake; vUv=mix(aUv.xy,aUv.zw,aQ); fCol=aCol; fShade=aForm.z; gl_Position=vec4(p.x/uView.x*2.-1., 1.-p.y/uView.y*2., 0., 1.); }`;
 const GLYPH_FS = COMMON + `
 in vec2 vUv; flat in vec4 fCol; flat in float fShade; out vec4 o; uniform sampler2D uTex;
-void main(){ vec4 t=texture(uTex,vUv); float a=t.r, s=t.g*fShade*(1.-a); o=vec4(fCol.rgb*a+fCol.rgb*0., a)*fCol.a+vec4(vec3(0.),s*.42)*fCol.a; }`;
+void main(){ vec4 t=texture(uTex,vUv); if(fShade<0.){ o=t*fCol.a; return; } float a=t.r, s=t.g*fShade*(1.-a); o=vec4(fCol.rgb*a+fCol.rgb*0., a)*fCol.a+vec4(vec3(0.),s*.42)*fCol.a; }`;
 
 // ---- droplets of a splash, flashes and rings
 const SPARK_VS = COMMON + `
@@ -133,6 +133,14 @@ export class Look {
     const [a, w] = paint(0, 0), [b] = paint(5, 5), out = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { out[i * 4] = a[i * 4 + 3]; out[i * 4 + 1] = b[i * 4 + 3]; out[i * 4 + 3] = 255; }
     g.bindTexture(g.TEXTURE_2D, this.tex); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texSubImage2D(g.TEXTURE_2D, 0, this.cx, this.cy, W, H, g.RGBA, g.UNSIGNED_BYTE, out); const c = { u: [(this.cx + .5) / 2048, (this.cy + .5) / 2048, (this.cx + W - .5) / 2048, (this.cy + H - .5) / 2048], w: w / 104 }; this.cells.set(text, c); this.cx += W; if (this.cx >= 2048) { this.cx = 0; this.cy += H; } return c;
   }
+
+  // a thing to wear, in its own colours
+  wear(f) {
+    const key = '#' + f.id, old = this.cells.get(key); if (old) return old; const g = this.gl, x = this.s2, W = 256, H = 128; if (this.cy + H > 2048) { this.cells.clear(); this.cx = this.cy = 0; }
+    x.clearRect(0, 0, W, H); x.save(); x.translate(128, 153); x.shadowColor = 'transparent'; for (const [c, d] of f.art) { x.fillStyle = c; x.fill(new Path2D(d), 'evenodd'); } x.restore(); const q = x.getImageData(0, 0, W, H).data, out = new Uint8Array(q.length); for (let i = 0; i < q.length; i += 4) { const a = q[i + 3]; for (let k = 0; k < 3; k++) out[i + k] = q[i + k] * a / 255; out[i + 3] = a; }
+    g.bindTexture(g.TEXTURE_2D, this.tex); g.texSubImage2D(g.TEXTURE_2D, 0, this.cx, this.cy, W, H, g.RGBA, g.UNSIGNED_BYTE, out); const c = { u: [(this.cx + .5) / 2048, (this.cy + .5) / 2048, (this.cx + W - .5) / 2048, (this.cy + H - .5) / 2048] }; this.cells.set(key, c); this.cx += W; if (this.cx >= 2048) { this.cx = 0; this.cy += H; } return c;
+  }
+  hat(f, x, y, r, a, form) { this.put('glyph', [x, y - r * .89 * (1 + form[0] * -.8), r * 2.56, r * 1.28, ...this.wear(f).u, 1, 1, 1, a, form[0], form[1], -1, 0]); }
 
   // ---- filling the lists
   begin() { for (const k in this.b) this.b[k].n = 0; }

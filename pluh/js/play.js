@@ -11,7 +11,7 @@ export class Play {
   size(W, H, safe) { this.W = W; this.H = H; this.safe = safe; const j = this.j; j.W = W; j.H = H; const col = Math.min(W, 460); this.L = (W - col) / 2; this.R = this.L + col; j.box = { l: this.L + 9, r: this.R - 9, t: safe.t, b: H - safe.b }; j.center = { x: W / 2, y: (safe.t + H - safe.b) / 2 }; }
 
   // ---- beginnings
-  clear() { this.j.list.length = 0; this.trail.length = 0; this.queue.length = 0; this.finger = null; this.done = false; this.lock = 0; this.idle = 0; this.stuck = false; this.words.length = 0; this.steps = 0; this.clock = this.time = 0; this.pause = false; this.warn = 0; this.j.gravity = 0; }
+  clear() { this.j.list.length = 0; this.trail.length = 0; this.queue.length = 0; this.finger = null; this.done = false; this.lock = 0; this.idle = 0; this.stuck = false; this.words.length = 0; this.steps = 0; this.clock = this.time = 0; this.pause = false; this.warn = 0; this.still = false; this.j.gravity = 0; }
   // a board for one number
   board(b, ground = 0) {
     this.clear(); this.mode = 'count'; this.target = b.n; this.left = this.times = b.times; this.ground = ground; this.time = this.clock = b.time; const j = this.j, n = b.v.length, c = j.center, w = this.R - this.L, h = this.H - this.safe.t - this.safe.b; this.base = Math.min(62, Math.sqrt(w * h * .34 / Math.PI / n));
@@ -27,7 +27,7 @@ export class Play {
   // ---- the finger. It carries a drop; whatever the drop runs over is swallowed. A short touch breaks a big one into what it was made of
   at(x, y) { let best = null, bd = 1e9; for (const b of this.j.list) { if (b.full || b.wait > 0) continue; const d = Math.hypot(b.x - x, b.y - y) - Math.max(b.r, 27); if (d < 0 && d < bd) { bd = d; best = b; } } return best; }
   down(x, y, touch) {
-    if (this.finger || this.pause) return; this.idle = 0; const b = this.done || this.lock > 0 ? null : this.at(x, y); this.finger = { x, y, sx: x, sy: y, t: this.t, b, moved: false, off: touch ? -30 : 0, path: 0, ate: 0 };
+    if (this.finger || this.pause) return; this.idle = 0; this.still = false; const b = this.done || this.lock > 0 ? null : this.at(x, y); this.finger = { x, y, sx: x, sy: y, t: this.t, b, moved: false, off: touch ? -30 : 0, path: 0, ate: 0 };
     if (!b) { this.look.ring(x, y, .55); this.snd.water(x / this.W); this.trail = [{ x, y, t: this.t }]; return; } this.snd.pick(b.v / this.target); this.j.stretch(b, 0, 1, -7); b.eye.to = .15; this.buzz(6);
   }
   move(x, y) {
@@ -51,7 +51,7 @@ export class Play {
   split(b, power = 260) { const j = this.j, n = b.parts.length; if (this.finger?.b === b) this.finger = null; j.remove(b); b.parts.forEach((p, i) => { const a = i / n * 6.28 + b.seed, c = j.add(drop(p.v), b.x + Math.cos(a) * b.r * .5, b.y + Math.sin(a) * b.r * .5); if (p.r) c.fix = p.r; c.r = (p.r || c.r) * .8; c.hue = p.hue; c.parts = [p]; c.grow = .7; c.vx = Math.cos(a) * power; c.vy = Math.sin(a) * power; j.stretch(c, Math.cos(a), Math.sin(a), 7); if (b.bad) { c.eye.to = -1; this.later(.8, () => { c.eye.to = 0; }); } }); this.look.ring(b.x, b.y, .7); }
   // too much, or too late (no drop then)
   miss(b, sum) {
-    if (this.mode === 'toy') { b.bad = 1; this.later(.12, () => this.j.list.includes(b) && this.split(b, 300)); return; } this.lock = .75; this.cancel(); this.shake = this.calm ? 0 : 8; this.snd.no(); this.buzz([50, 40, 90]); this.flash = 1; if (b) { b.bad = 1; b.eye.to = -1; b.held = false; this.j.stretch(b, 1, 0, 14); this.later(.42, () => { if (!this.j.list.includes(b)) return; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; this.spark(b.x, b.y, Math.cos(a) * 190, Math.sin(a) * 190, 2.4, RED, .5); } this.split(b, 330); this.stuck = false; }); } else for (const o of this.j.list) { o.eye.to = -1; this.j.stretch(o, 1, 0, 8); this.later(.8, () => { o.eye.to = 0; }); } this.clock = this.time; this.on.miss?.(sum || 0);
+    if (this.mode === 'toy') { b.bad = 1; this.later(.12, () => this.j.list.includes(b) && this.split(b, 300)); return; } this.lock = .75; this.cancel(); this.shake = this.calm ? 0 : 8; this.snd.no(); this.buzz([50, 40, 90]); this.flash = 1; if (b) { b.bad = 1; b.eye.to = -1; b.held = false; this.j.stretch(b, 1, 0, 14); this.later(.42, () => { if (!this.j.list.includes(b)) return; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; this.spark(b.x, b.y, Math.cos(a) * 190, Math.sin(a) * 190, 2.4, RED, .5); } this.split(b, 330); this.stuck = false; }); } else for (const o of this.j.list) { o.eye.to = -1; this.j.stretch(o, 1, 0, 8); this.later(.8, () => { o.eye.to = 0; }); } this.was = this.clock; this.clock = this.time; this.on.miss?.(sum || 0);
   }
   col(b) { if (b.bad) return RED; if (b.full || (b.name && /\d/.test(b.name))) return FULL; if (this.mode !== 'count') return colour(b, 10); const h = HUES[b.hue || 0]; return b.parts.length > 1 ? mix(MADE, FULL, Math.min(1, b.v / this.target)) : h; }
   // is the big drop good for anything? If not, it has to be broken up
@@ -74,7 +74,7 @@ export class Play {
 
   // ---- time
   update(dt) {
-    this.t += dt; const j = this.j; if (this.time && !this.done && !this.pause && this.lock <= 0 && this.t) { this.clock -= dt; if (this.clock <= 0) this.miss(null); } if (this.freeze > 0) { this.freeze -= dt; dt *= .12; } this.look.tick(dt); this.idle += dt; this.lock = Math.max(0, this.lock - dt); this.shake = Math.max(0, this.shake - dt * 20); this.flash = Math.max(0, (this.flash || 0) - dt * 1.8);
+    this.t += dt; const j = this.j; if (this.time && !this.still && !this.done && !this.pause && this.lock <= 0 && this.t) { this.clock -= dt; if (this.clock <= 0) this.miss(null); } if (this.freeze > 0) { this.freeze -= dt; dt *= .12; } this.look.tick(dt); this.idle += dt; this.lock = Math.max(0, this.lock - dt); this.shake = Math.max(0, this.shake - dt * 20); this.flash = Math.max(0, (this.flash || 0) - dt * 1.8);
     for (const q of [...this.queue]) { q.t -= dt; if (q.t <= 0) { this.queue.splice(this.queue.indexOf(q), 1); q.f(); } }
     const f = this.finger, h = f?.b; if (h && h.held) { f.lift = Math.min(1, (f.lift || 0) + dt * 7); h.gx = Math.max(6, Math.min(this.W - 6, f.x + f.dx * (1 - f.lift))); h.gy = Math.max(this.safe.t * .8, f.y + lerp(f.dy, f.off, f.lift)); f.ate = Math.max(0, f.ate - dt); this.aim(f, h, dt); }
     for (const b of j.list) if (b.v === this.target && !b.full && !b.name && b.wait <= 0) { b.full = 1; b.fuse = .15; b.eye.to = 1; b.glow = 1; if (b.held) this.cancel(); } for (const b of [...j.list]) if (b.full) { b.fuse -= dt; b.glow = 1; if (b.fuse <= 0) this.burst(b); }
@@ -96,6 +96,7 @@ export class Play {
   put(b) {
     const L = this.look, r = b.r * b.grow, c = this.col(b), e = b.eye; L.put('drop', [b.x, b.y - b.h * 3, r * (1 + b.h * .05), b.seed, b.a, b.b, b.h, b.glow, ...c, Math.min(1, b.grow * 1.4), 1, 0, 1, 0, e.x, e.y, e.lid, e.mood, 0, 0, 0, 0]);
     const t = b.name || String(b.v), n = t.length, h = r * [1.1, 1.1, .94, .70, .55, .46][Math.min(5, n)]; L.text(t, b.x, b.y - b.h * 3 + r * .25, h, WHITE, Math.min(1, b.grow * 1.4), [b.a, b.b]);
+    if (this.face && !b.bad && (b.parts.length > 1 || (b.name && /\d/.test(b.name)))) L.hat(this.face, b.x, b.y - b.h * 3, r, Math.min(1, b.grow * 1.4), [b.a, b.b]);   // what you have made wears what you have chosen
   }
   draw() {
     const L = this.look, t = this.t; L.shakeX = this.shake ? Math.sin(t * 90) * this.shake * .5 : 0; L.shakeY = this.shake ? Math.cos(t * 77) * this.shake * .5 : 0; L.begin(); L.ground({ ...this.shade, dark: [.55, .02, .10, Math.min(1, (this.flash || 0) * .75 + this.warn * (.35 + .20 * Math.sin(t * 9)))] }, t);

@@ -19,6 +19,16 @@ const size = m => { let n = 0; for (; m; m >>= 1) n += m & 1; return n; };
 // ---- boards. The same number has the same board for everybody
 const HAND = { 3: [1, 2], 4: [3, 1, 2], 5: [2, 4, 3], 6: [3, 1, 2], 7: [5, 4, 6, 3], 8: [6, 5, 1, 3], 9: [4, 7, 3, 2], 10: [6, 5, 8, 4, 3] };
 export const seconds = (N, n, times) => N <= SAFE ? 0 : 20 + n * 4 + (N >= 20 ? 6 : 0) + (N >= 40 ? 8 : 0) + (N >= 70 ? 8 : 0) + (N >= 100 ? 12 : 0) + (N >= 200 ? 12 : 0) + (times - 1) * 16;
+// the run of the day: the same boards for everybody on that day, small numbers first
+export const LAP = 60;
+export function sprint(date, i) {
+  let s = 7; for (const c of `${date}/${i}`) s = Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0; const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }, int = (a, b) => a + Math.floor(rnd() * (b - a + 1)); for (let q = 0; q < 5; q++) rnd();
+  const n = 5 + Math.floor(i * 1.25) + int(0, 3), k = i > 4 && i % 3 === 2 ? 3 : 2, want = i < 4 ? 3 : i < 10 ? 4 : 5;
+  for (let q = 0; ; q++) {
+    const v = []; let left = n; for (let p = k; p > 1; p--) { const x = int(1, left - p + 1); v.push(x); left -= x; } v.push(left); while (v.length < want) v.push(int(1, n - 1));
+    if (q < 300 && (new Set(v).size < want || sets(v, n).length > 2 || (n > 9 && Math.min(...v) < 2))) continue; for (let a = v.length - 1; a > 0; a--) { const b = int(0, a); [v[a], v[b]] = [v[b], v[a]]; } return { n, times: 1, v, time: LAP };
+  }
+}
 export function make(N) {
   if (HAND[N]) return { n: N, times: 1, v: HAND[N], time: 0 };
   let s = (N * 2654435761) >>> 0; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, int = (a, b) => a + Math.floor(rnd() * (b - a + 1)); for (let i = 0; i < 5; i++) rnd();
