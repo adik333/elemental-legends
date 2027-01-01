@@ -80,6 +80,7 @@ export class Terrain {
         .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(tdw,0.)).xyz*.7);')
         .replace('#include <emissivemap_fragment>', `{float lv=smoothstep(.40,.06,c3.a)*w.w;float f=.55+.45*vn(vW.xz*.5+uTime*.25);totalEmissiveRadiance+=uLava*lv*f*(.4+1.4*vn(vW.xz*.12-uTime*.05));
         if(vNight>.01){float a=vn(vW.xz*.21+3.),b=vn(vW.xz*.43+17.),v=smoothstep(.022,.0,abs(a-.5+(b-.5)*.5))*smoothstep(.52,.72,vn(vW.xz*.05+40.))*(.55+.45*sin(uTime*1.3+vW.x*.2+vW.z*.13));totalEmissiveRadiance+=vec3(.62,.16,1.7)*v*vNight*(1.-scar.r)*(.35+.9*(1.-tH))*1.5;}}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=.5;');
     };
     m.customProgramCacheKey = () => 'ground' + this.size;
     const inner = new THREE.Mesh(this._grid(N, HALF, (x, z, i, j) => this.h[j * (N + 1) + i], (x, z, h) => this._splat(x, z, h)), m);

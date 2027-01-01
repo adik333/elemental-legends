@@ -72,10 +72,10 @@ vec3 brush(vec2 r,vec3 c0){vec4 m[8];vec3 q[8];for(int k=0;k<8;k++){m[k]=vec4(0.
   float g=exp(-2.2*d)/max(dot(a,vec4(1.))+dot(b,vec4(1.)),1e-4);a*=g;b*=g;w[0]=a.x;w[1]=b.x;w[2]=a.y;w[3]=b.y;w[4]=a.z;w[5]=b.z;w[6]=a.w;w[7]=b.w;
   for(int k=0;k<8;k++){m[k]+=vec4(c*w[k],w[k]);q[k]+=c*c*w[k];}}
  vec4 o=vec4(0.);for(int k=0;k<8;k++){float n=max(m[k].a,1e-4);vec3 u=m[k].rgb/n,d=abs(q[k]/n-u*u);float w=1./((d.r+d.g+d.b)*600.+.05);w*=w;w*=w;o+=vec4(u*w,w);}return o.rgb/o.a;}
-// alpha: 1 for things, 2 for people, 8 for leaves and grass
+// alpha: .5 for the ground, 1 for things, 2 for people, 8 for leaves and grass
 float ma(vec2 o){return texture2D(tSrc,vUv+o).a;}float chr(float a){return smoothstep(1.15,1.6,a)*step(a,2.3);}
 void main(){float D=texture2D(tDepth,vUv).x;gl_FragDepth=D;float z=lz(vUv);vec4 raw=texture2D(tSrc,vUv);float k=uRes.y/1080.;vec3 c=g3(raw.rgb);vec2 e=max(1.,k*1.3)*vec2(1.)/uRes;float me=chr(raw.a);
- vec4 na=vec4(ma(vec2(e.x,0.)),ma(vec2(-e.x,0.)),ma(vec2(0.,e.y)),ma(vec2(0.,-e.y)));float who=max(me,max(max(chr(na.x),chr(na.y)),max(chr(na.z),chr(na.w)))),fol=step(2.3,max(raw.a,max(max(na.x,na.y),max(na.z,na.w))));
+ vec4 na=vec4(ma(vec2(e.x,0.)),ma(vec2(-e.x,0.)),ma(vec2(0.,e.y)),ma(vec2(0.,-e.y)));float who=max(me,max(max(chr(na.x),chr(na.y)),max(chr(na.z),chr(na.w)))),am=max(raw.a,max(max(na.x,na.y),max(na.z,na.w))),fol=step(2.3,am),gr=1.-smoothstep(.60,.85,am);
  float far=smoothstep(7.,55.,z);vec2 r=(1.+far*.9)*max(k,.55)/uRes;
  if(uRound>.5){vec3 p=brush(r,c);c=mix(c,p,uPaint*mix(mix(.72,1.,far),.45,me));}else{vec3 m0,m1,m2,m3;float a,b,d,q;sec(vec2(.01,.01),r,m0,a);sec(vec2(-.01,.01),r,m1,b);sec(vec2(.01,-.01),r,m2,d);sec(vec2(-.01,-.01),r,m3,q);
   vec4 w=1./(vec4(a,b,d,q)*600.+.05);w=w*w;w/=dot(w,vec4(1.));vec3 p=m0*w.x+m1*w.y+m2*w.z+m3*w.w;c=mix(c,p,uPaint*mix(mix(.72,1.,far),.45,me));}
@@ -86,7 +86,7 @@ void main(){float D=texture2D(tDepth,vUv).x;gl_FragDepth=D;float z=lz(vUv);vec4 
   float i=smoothstep(th,th*2.6,g)*(1.-smoothstep(160.,900.,z))*step(max(max(max(A.x,A.y),max(A.z,A.w)),max(max(B.x,B.y),max(B.z,B.w))),iz*2.2+1e-4);
   // leaves and grass change depth at every step around the point; a real outline splits the ring in two
   vec4 sa=step(A*z,vec4(1.-th)),sb=step(B*z,vec4(1.-th));float tr=abs(sa.x-sa.y)+abs(sa.y-sa.z)+abs(sa.z-sa.w)+abs(sa.w-sb.x)+abs(sb.x-sb.y)+abs(sb.y-sb.z)+abs(sb.z-sb.w)+abs(sb.w-sa.x);
-  float leaf=smoothstep(.0,.05,min(c.g-c.r*.93,c.g-c.b*1.16));vec4 tk=step(A*z,vec4(1.-th))*step(B*z,vec4(1.-th));i*=mix(mix(1.,.22,smoothstep(2.5,4.5,tr))*mix(1.,.0,leaf*(1.-far*.55))*(1.-.8*max(max(tk.x,tk.y),max(tk.z,tk.w))),1.,who);i*=mix(1.,.75*smoothstep(.34,.60,g)*(1.-smoothstep(2.5,5.,tr)),fol*(1.-me));vec3 ink=mix(c*vec3(.40,.34,.42),c*vec3(.15,.11,.14),max(who,.0));c=mix(c,ink,i*uInk*mix(1.,.5,smoothstep(20.,160.,z)));}
+  float leaf=smoothstep(.0,.05,min(c.g-c.r*.93,c.g-c.b*1.16));vec4 tk=step(A*z,vec4(1.-th))*step(B*z,vec4(1.-th));i*=mix(mix(1.,.22,smoothstep(2.5,4.5,tr))*mix(1.,.0,leaf*(1.-far*.55))*(1.-.8*max(max(tk.x,tk.y),max(tk.z,tk.w))),1.,who);i*=mix(1.,.75*smoothstep(.34,.60,g)*(1.-smoothstep(2.5,5.,tr)),fol*(1.-me));i*=mix(1.,smoothstep(.20,.50,g),gr);vec3 ink=mix(c*vec3(.40,.34,.42),c*vec3(.15,.11,.14),max(who,.0));c=mix(c,ink,i*uInk*mix(1.,.5,smoothstep(20.,160.,z)));}
  gl_FragColor=vec4(l3(c),1.);}`;
 const LUM_FS = `varying vec2 vUv;uniform sampler2D tSrc;uniform float uA;void main(){float s=0.,w=0.;for(int x=0;x<9;x++)for(int y=0;y<7;y++){vec2 u=(vec2(x,y)+.5)/vec2(9.,7.);vec2 c=u-.5;float k=exp(-dot(c,c)*3.);s+=log(clamp(dot(texture2D(tSrc,u).rgb,vec3(.25,.6,.15)),.012,2.5))*k;w+=k;}float e=exp(s/w);if(isnan(e)||isinf(e))discard;gl_FragColor=vec4(vec3(e),uA);}`;
 // Edge smoothing followed by contrast-adaptive sharpening
