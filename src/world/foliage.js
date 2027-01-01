@@ -90,7 +90,7 @@ export function litterRing(ter, N, o) {
       .replace('#include <beginnormal_vertex>', `
       float RR=${R.toFixed(1)};float r1=h21(off.xy*1.7),r2=h21(off.yx*2.3),r3=h21(off.xy*.9+4.);float go=step(.93,r3),ph=uTime*(.5+.5*r1)+r2*40.;vec2 of2=off.xy+go*(uWind.xz*uTime*(.7+.8*r1)+vec2(sin(ph),cos(ph*1.3))*.5);
       vec2 bc=uCam.xz+uFw*RR*.42;vec2 bp=bc+mod(of2-bc,RR*1.44)-RR*.72;vec4 H=hm(bp);vec4 sc=texture2D(tScar,bp/${ter.size.toFixed(1)}+.5);float ds=distance(bp,uCam.xz);
-      float drift=smoothstep(.36,.62,vn(bp*.33)*.6+vn(bp*.085+5.)*.4),on=step(off.z*.97+.02,(.10+.90*drift)*smoothstep(RR,RR*.6,ds)*(1.-.55*H.g))*step(uWl+.12,H.r)*step(sc.r,.3);
+      float drift=smoothstep(.36,.62,vn(bp*.33)*.6+vn(bp*.085+5.)*.4),on=step(off.z*.97+.02,(.10+.90*drift)*smoothstep(RR,RR*.6,ds)*(1.-.55*H.g))*step(uWl+.12,H.r)*step(sc.r,.3)*step(dot(H.ba,H.ba),.22);
       float an=r1*6.283+go*ph*2.,fl=go*abs(sin(ph*2.3)),sz=${(o.size || .062).toFixed(3)}*(.6+.9*r2)*(1.+.8*smoothstep(6.,20.,ds))*on;vec3 q=position;q.y*=(r3>.5?1.:-.4);float tl=(r2-.5)*.7+go*ph*3.;q.yz=mat2(cos(tl),sin(tl),-sin(tl),cos(tl))*q.yz;q.xz=mat2(cos(an),sin(an),-sin(an),cos(an))*q.xz;
       float ny=sqrt(max(.2,1.-H.b*H.b-H.a*H.a));vec3 gp=vec3(bp.x,H.r+.022+fl*.28,bp.y)+q*sz;gp.y-=dot(q.xz*sz,H.ba)/ny;if(on<.5)gp=vec3(0.,-1e4,0.);vL=vec2(fract(r2*7.1+r1),step(abs(position.x),.01));
       vec3 objectNormal=normalize(vec3(H.b,1.,H.a)+vec3(q.x,0.,q.z)*.35);
