@@ -44,7 +44,7 @@ export class Particles {
   constructor(max, shared, mode = 'color', vm = false) {
     this.max = max; this.head = 0; this.data = new Float32Array(max * S).fill(-100); this.buf = new THREE.InstancedInterleavedBuffer(this.data, S); this.buf.setUsage(THREE.DynamicDrawUsage); this.lo = 1e9; this.hi = -1;
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); ['A', 'B', 'C', 'D', 'E', 'F'].forEach((n, i) => g.setAttribute('i' + n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4))); g.instanceCount = max;
-    const u = { uFlipOn: FLIPON, ...atmosUniforms(), ...shared, tAtlas: { value: atlas }, tFlip: FLIP };
+    const u = { uFlipOn: FLIPON, uToon: G.uToon, ...atmosUniforms(), ...shared, tAtlas: { value: atlas }, tFlip: FLIP };
     const m = new THREE.ShaderMaterial({
       uniforms: u, transparent: true, depthWrite: false, depthTest: mode === 'color', blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: mode === 'color' ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor, side: THREE.DoubleSide,
       vertexShader: `attribute vec4 iA,iB,iC,iD,iE,iF;uniform float uTime,uFlipOn;varying vec2 vUv,vL;varying vec4 vC;varying float vT,vAdd,vZ,vTile,vQ,vFr,vSz;varying vec2 vU2;varying vec3 vW;${NOISE}
@@ -60,11 +60,11 @@ export class Particles {
        gl_Position=projectionMatrix*mv;vZ=-mv.z;vL=q;vTile=tile;vUv=(vec2(mod(tile,4.),floor(tile/4.))+(q*.5+.5)*.98+.01)/4.;vT=t;vC=mix(iD,iE,t);vSz=sz;vFr=0.;vU2=vUv;if(Q>-.5){float n=clamp(Q==1.?2.+pow(t,.85)*58.:Q==2.?5.+pow(t,.8)*56.:t*62.,0.,62.99);float i=floor(n);vFr=n-i;vec2 o=vec2(mod(Q,2.),floor(Q/2.))*.5,z=(q*.5+.5)*.985+.0075;vUv=o+(vec2(mod(i,8.),floor(i/8.))+z)/16.;i+=1.;vU2=o+(vec2(mod(i,8.),floor(i/8.))+z)/16.;vC.a=mix(iD.w,iE.w,t*t*(Q==1.?t:1.));}vC.a*=smoothstep(0.,.08,t)*smoothstep(.5,3.2,-mv.z);vAdd=mod(iF.z,10.);vW=(modelMatrix*vec4(p,1.)).xyz;}`,
       fragmentShader: mode === 'color' ? `uniform sampler2D tAtlas,tSceneDepth,tFlip;uniform vec2 uScreen,uNearFar;varying vec2 vUv,vL,vU2;varying vec4 vC;varying float vT,vAdd,vZ,vTile,vQ,vFr,vSz;varying vec3 vW;${ATMOS_PARS}
       float lin(float d){float n=uNearFar.x,f=uNearFar.y;return 2.*n*f/(f+n-(d*2.-1.)*(f-n));}
-      float bd(float h,float n){float q=h*n,f=floor(q);return (f+smoothstep(.34,.66,q-f))/n;}
+      uniform float uToon;float bd(float h,float n){if(uToon<.5)return h;float q=h*n,f=floor(q);return (f+smoothstep(.34,.66,q-f))/n;}
       void main(){
        if(vQ>-.5){vec3 x=mix(texture2D(tFlip,vUv).rgb,texture2D(tFlip,vU2).rgb,vFr);float h=x.r*x.r,a=smoothstep(.015,1.,x.g),k=vC.a;vec3 c=vC.rgb,o;
         ${vm ? '' : 'float zs=lin(texture2D(tSceneDepth,gl_FragCoord.xy/uScreen).x);k*=clamp((zs-vZ)/clamp(vSz*.5,.25,3.),0.,1.)*smoothstep(.4,1.2+vSz*.9,vZ);'}
-        if(vQ<1.5){float I=max(max(c.r,c.g),max(c.b,.001));vec3 tn=max(c/I,vec3(.004));float hn=max(bd(clamp(h*1.25,0.,1.),4.),.12);a=smoothstep(.05,.13,x.g*smoothstep(.0,.16,h+.05));o=pow(tn,vec3(2.1*(1.-hn)+.60))*(.05+pow(hn,1.35))*min(I,7.)*1.05*a;}
+        if(vQ<1.5){float I=max(max(c.r,c.g),max(c.b,.001));vec3 tn=max(c/I,vec3(.004));float hn=max(bd(clamp(h*1.25,0.,1.),4.),.12);a=uToon>.5?smoothstep(.05,.13,x.g*smoothstep(.0,.16,h+.05)):smoothstep(.02,.75,x.g)*smoothstep(.0,.42,h+.03);o=pow(tn,vec3(2.1*(1.-hn)+.60))*(.05+pow(hn,1.35))*min(I,7.)*1.05*a;}
         else if(vQ<2.5){float er=.10+vT*vT*.45;a=smoothstep(er,er+.16,x.g);o=c*mix(.50,1.40,bd(clamp(x.b*1.05,0.,1.),3.))*a;if(vAdd>.5)a*=1.-vAdd;${vm ? '' : 'else{vec3 D=vW-cameraPosition;o=applyFog(o/max(a,.001),cameraPosition,normalize(D),length(D))*a;}'}}
         else{a=smoothstep(.16,.34,x.g);o=(c*(.42+.80*bd(x.b,3.))+(uHorizon*.9+uSunCol*.7)*smoothstep(.30,.42,h)*.95)*a;}
         if(a*k<.003)discard;gl_FragColor=vec4(o*k,a*k);return;}

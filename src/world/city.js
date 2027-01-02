@@ -44,7 +44,7 @@ export class City {
     for (const T of this.types.values()) for (const m of [T.near, T.far]) m.forEach(g => g.dispose());
     this.stats = { items: this.items.length, batches: B.size, tris: 0 }; this.lod(L.game.camera?.position || V(), true); L.updaters.push(dt => { if ((this.t -= dt) < 0) { this.t = .25; this.lod(L.game.camera.position); } });
   }
-    _glow(k) { return this.L.mats[k] = paperMat(+k.slice(1)); }
+    _glow(k) { const m = this.L.mats[k] = paperMat(+k.slice(1)); if (k === '~' + 0xd06a24) m.color.setHex(0x7a5436); return m; }
   _lamp(k) { return this.L.mats[k] = lampMat(+k.slice(1)); }
   lod(p, all) { const R = this.L.q.grass >= 1.5 ? 95 : this.L.q.grass >= .9 ? 68 : this.L.q.grass >= .5 ? 52 : 38; for (const it of this.items) { const d = Math.hypot(it.x - p.x, (it.y - p.y) * .8, it.z - p.z) / it.big, l = d < R * (it.lod === 0 ? 1.08 : 1) ? 0 : 1; if (l === it.lod && !all) continue; it.lod = l; for (const [b, id, n, f] of it.ids) { if (l && f === undefined) b.setVisibleAt(id, false); else { b.setGeometryIdAt(id, l ? f : n); b.setVisibleAt(id, true); } } } }
 }

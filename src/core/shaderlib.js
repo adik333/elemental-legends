@@ -64,6 +64,7 @@ vec3 skyFull(vec3 d,float detail){
   if(uCloudOn>.5){
    // ray-marched clouds kept in a slowly refreshed hemisphere map: r sunlit, g sky-lit, b edge glow, a cover
    vec2 q=d.xz/(1.+d.y)*.49+.5;vec4 k=mix(texture2D(tCloudA,q),texture2D(tCloudB,q),uCloudMix);
+   if(uCloudOn>1.5){vec4 b=vec4(0.);for(int i=0;i<8;i++){float a=float(i)*2.4,r=.0022*sqrt(float(i)+1.);vec2 o=q+vec2(cos(a),sin(a))*r;b+=mix(texture2D(tCloudA,o),texture2D(tCloudB,o),uCloudMix);}k=mix(k,b*.125,.85);k.a*=.9;}
    float f=smoothstep(.0,.16,d.y);
    vec3 cl=cL*k.r*1.25+mix(cD,mix(uZenith,uZenB,sk),.25)*k.g*1.05+sC*k.b*(pow(s,5.)*1.6+pow(s,40.)*3.)+vec3(.6,.7,1.)*uFlash*k.a*.9;
    cl=mix(mix(uHorizon,uHorB,sk)*k.a,cl,smoothstep(.0,.3,d.y)*.75+.25);

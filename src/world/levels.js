@@ -10,6 +10,7 @@ import { capital } from './capital.js';
 import { rift } from './rift.js';
 import { spine } from './spine.js';
 import { rim, widen } from './outland.js';
+import { district } from './district.js';
 
 const D = Math.hypot;
 const flat = (h, x, z, cx, cz, r, y, soft = 12) => lerp(y, h, smooth(r, r + soft, D(x - cx, z - cz)));
@@ -186,4 +187,4 @@ const crown = {
     L.rocks(L.scatter(150, (x, z) => D(x, z) > 80 && polyDist(x, z, P6) > 6 ? 1 : 0, 178), 'rockDark', [.6, 4]); L.rocks(L.scatter(60, (x, z) => D(x, z) > 78 && polyDist(x, z, P6) > 6 ? 1 : 0, 150), 'lavaRock', [.6, 3]); L.trees('broad', L.scatter(30, (x, z) => z > 70 && polyDist(x, z, P6) > 7 && L.h(x, z) < 30 && L.h(x, z) > 4 ? 1 : 0, 170, 7), 0xffa0d0, [.8, 1.2]); for (const [x, z] of [[-6, 140], [5, 92], [-5, 90]]) K.breakable(L, x, z, 'urn'); K.pool(L, 13, L.h(13, 100) + .25, 100, 2.6); K.relic(L, -22, 120, '6a'); K.relic(L, 24, 24, '6b', 10.4); K.relic(L, 16, 150, '6c'); L.arena = { x: 0, z: 0, r: 31, y: 10.35 };
   },
 };
-export const LEVELS = [vale, village, temple, flooded, fortress, crown, capital, rift, spine].map(widen);
+export const LEVELS = [vale, village, temple, flooded, fortress, crown, capital, rift, spine, district].map(widen);

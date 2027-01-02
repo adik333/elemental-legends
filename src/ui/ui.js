@@ -12,7 +12,7 @@ import { needOf } from '../net/build.js';
 import { STEED } from '../player/mount.js';
 
 const NAME = { fire: 'Fire', earth: 'Earth', water: 'Water', air: 'Air', storm: 'Lightning' }, $ = (h) => { const q = document.createElement('template'); q.innerHTML = h.trim(); return loc(q.content.firstElementChild); };
-const ART = i => `<img class="art" src="assets/realms/${i}.jpg" alt="">`, mapArt = m => ART(m === 8 ? 'rift' : m === 9 ? 'spine' : m), CV = a => `var(--${a.el})`;
+const ART = i => `<img class="art" src="assets/realms/${i}.jpg" alt="">`, mapArt = m => ART(m === 8 ? 'rift' : m === 9 ? 'spine' : m === 10 ? 'ember' : m), CV = a => `var(--${a.el})`;
 const ACT = { fwd: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump, climb in flight', sprint: 'Run, boost in flight', dash: 'Dash', fly: 'Take off or land', s1: 'Ability 1', s2: 'Ability 2', s3: 'Ability 3', s4: 'High art', s5: 'Great art', ult: 'Convergence', heal: 'Drink a flask', interact: 'Interact', view: 'First or third person', photo: 'Photo mode', hide: 'Hide the interface', rec: 'Record a video', el1: 'Fire', el2: 'Earth', el3: 'Water', el4: 'Air', el5: 'Lightning', sky: 'Call the comet, moon or storm (free flight)', skills: 'Skills and journal', shop: 'Market (battle 5 × 5)' };
 const BLURB = ['A lone survivor wakes in the ruins where the Guardian was first bound, and the shrines still remember.', 'Emberford is burning. Something in the hills is calling the hounds, and people are still inside.', 'A temple above the snowline opens only to those who can speak with all four elements.', 'A city chose to drown with its queen. Three seals keep the tide around her throne.', 'Every heart that was stolen came here. So did the man who thought he could hold them.', 'The place where the four were joined, and where they broke. Nothing is left to stand between you and it.'];
 /** How far, in metres, the health of a foe is shown. */
@@ -41,7 +41,7 @@ export class UI {
   re(el, c = 'go') { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
   boot(k, msg) { document.getElementById('boot-fill').style.transform = `scaleX(${k})`; if (msg) document.getElementById('boot-msg').textContent = t(msg); if (k >= 1) document.getElementById('boot').classList.add('gone'); }
   fatal(m) { this.close(); this.root.append($(`<div class="screen veil center"><h2>The flame went out</h2><p></p></div>`)); this.root.lastChild.querySelector('p').textContent = t(m); }
-  classes() { this.fx.classList.toggle('nonum', !this.g.settings.numbers); if (this.slEl) this.element(this.slEl); }
+  classes() { this.root.classList.toggle('reel', !!this.g.film); this.fx.classList.toggle('nonum', !this.g.settings.numbers); if (this.slEl) this.element(this.slEl); }
   /** Switch language and redraw whatever is on screen. */
   language(v) {
     this.g.settings.lang = v; setLang(v); this.g.saveSettings(); this.cm.forEach(([e], i) => { if (DIR[i]) e.textContent = dirName(i); }); this.r.saved.textContent = t('Progress saved'); this.r.click.textContent = t('Click to take control'); this.prTxt = null; if (this.obj !== undefined) { this.r.ob.children[0].textContent = t(this.obj); this.r.ob.children[1].textContent = t(this._sub); } if (this.b) this.boss(this.b); this.flasks(this.g.player?.flasks ?? 3); if (this.scr && this.name !== 'loading') { const y = this.scr.querySelector('.scroll')?.scrollTop || 0; this.show(this.name); const q = this.scr.querySelector('.scroll'); if (q) q.scrollTop = y; }

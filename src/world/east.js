@@ -14,12 +14,13 @@ export const STYLE = {
   fire: { col: 'woodBlack', roof: 'roofRed', ridge: 'gold', post: 'woodBlack', wall: 'plasterRose', eave: 'woodBlack', band: 'gold', banner: 'cloth', lamp: 0xff7a30 },
   light: { col: 'marble', roof: 'roofDawn', ridge: 'gold', post: 'marbleTrim', wall: 'marble', eave: 'gold', band: 'gold', banner: 'clothDawn', lamp: 0xffc860 },
   dark: { col: 'obsidian', roof: 'roofVoid', ridge: 'darkMetal', post: 'obsidian', wall: 'obsidian', eave: 'darkMetal', band: 'darkMetal', banner: 'clothVoid', lamp: 0xa24cff },
+  ash: { col: 'woodAsh', roof: 'roofAsh', ridge: 'ridgeAsh', post: 'woodAsh', wall: 'plasterAged', eave: 'woodDim', band: 'bronze', banner: 'clothRust', lamp: 0xff6a24 },
   crown: { roof: 'roofGold', ridge: 'gold', post: 'woodRed', wall: 'plaster', eave: 'woodRed', band: 'gold', banner: 'clothPink', lamp: 0xffc060 },
 };
 export const styleOf = L => STYLE[L.def.style || 'vale'];
 
 /** sides: [eaveA, eaveB, ridgeA, ridgeB] as [x,z]; counter-clockwise seen from above. */
-function sweep(sides, h, { curl = .8, nu = 10, nt = 5, ribs = .75, thick = .16, pow = .55 } = {}) {
+export function sweep(sides, h, { curl = .8, nu = 10, nt = 5, ribs = .75, thick = .16, pow = .55 } = {}) {
   const P = [], I = [], U = [], UI = [], rib = [], ridge = [];
   const at = (s, u, t) => { const k = Math.abs(2 * u - 1) ** 4, q = (1 - t) ** 2, g = 1 + .05 * k * q, ex = lerp(s[0][0], s[1][0], u) * g, ez = lerp(s[0][1], s[1][1], u) * g, rx = lerp(s[2][0], s[3][0], u), rz = lerp(s[2][1], s[3][1], u); return V(lerp(ex, rx, t), h * ((1 - pow) * t + pow * t * t) + curl * k * q, lerp(ez, rz, t)); };
   for (const s of sides) {

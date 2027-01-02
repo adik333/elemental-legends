@@ -20,7 +20,7 @@ export const paperMat = (col, k = .8) => keep('p' + col + k, () => {
     .replace('#include <map_fragment>', `{vec3 n=normalize(vWn);vec2 p=vec2(dot(vWp,normalize(cross(vec3(0.,1.,0.),n)+vec3(1e-5,0.,0.))),vWp.y);float aw=fwidth(p.x)+fwidth(p.y);vec2 c=p/.29,q=abs(fract(c)-.5)*.29;float w=.0075;
       #define LN(d) smoothstep(w+aw*.7,w,abs(d))
       float b=max(LN(.145-max(q.x,q.y)),LN(max(q.x,q.y)-.062));b=max(b,step(.062,max(q.x,q.y))*max(LN(q.x),LN(q.y)));pW=b*smoothstep(.055,.015,aw);
-      float cl=vn(floor(p*vec2(.55,.45)+.5)*7.3+floor(vWp.xz*.13));pG=(.42+.58*smoothstep(.15,.85,vn(p*1.4+7.)))*(.55+.75*cl);vec3 pa=vec3(.80,.70,.52)*(.82+.3*vn(p*24.));diffuseColor.rgb=mix(pa,vec3(.10,.045,.025),pW);if(aw>.055)diffuseColor.rgb*=.75;}`)
+      float cl=vn(floor(p*vec2(.55,.45)+.5)*7.3+floor(vWp.xz*.13));pG=(.42+.58*smoothstep(.15,.85,vn(p*1.4+7.)))*(.55+.75*cl);vec3 pa=vec3(.80,.70,.52)*(.82+.3*vn(p*24.));diffuseColor.rgb=diffuse*mix(pa,vec3(.10,.045,.025),pW);if(aw>.055)diffuseColor.rgb*=.75;}`)
     .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uLamp*uK*pG*(1.-pW);'); };
   m.customProgramCacheKey = () => 'paper'; return m;
 });

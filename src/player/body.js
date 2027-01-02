@@ -7,6 +7,7 @@ import { toonShade } from '../enemies/human.js';
 import { G } from '../core/shaderlib.js';
 import { PAL, T } from '../fx/fx.js';
 import { Jet } from '../fx/jet.js';
+import { Coil } from '../fx/ring.js';
 import { Acro } from './acro.js';
 import { Ride } from './ride.js';
 import { Skim } from './skim.js';
@@ -21,7 +22,7 @@ const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], 
 
 export class Hero {
   constructor(game, o = {}) {
-    this.g = game; this.npc = !!o.npc; this.acro = new Acro(); this.rig = new Humanoid({ person: o.person || HERO, stone: 1, glow: 0xff7a2a, glowK: 0, eye: o.eye ?? 0xffa050, rim: .5, scale: o.scale });
+    this.g = game; this.npc = !!o.npc; this.cloth = (o.person || HERO).cloth; this.bare = !!(o.person || HERO).katana; this.acro = new Acro(); this.rig = new Humanoid({ person: o.person || HERO, stone: 1, glow: 0xff7a2a, glowK: 0, eye: o.eye ?? 0xffa050, rim: .5, scale: o.scale });
     this.vel = V(); this.st = { freeze: 0, burn: 0 }; this.stag = 0; this.state = 'idle'; this.dead = false; this.lean = 0; this.look = 0; this.back = false; this.fast = 2.1;
     this.yaw = 0; this.pitch = 0; this.w = { r: 0, l: 0 }; this.airK = 0; this.flyK = 0; this.swimK = 0; this.ready = 0; this.rollK = 0; this.vis = -1; this.root = this.rig.root; this.root.rotation.order = 'YXZ'; game.scene.add(this.root); this.jets = null; this.ride = new Ride(game, this); this.sk = new Skim(this); this.skim = 0; this.down = 0; this.heldK = 0; this.hero = true; this.mv = this.rig.mv; this.nMove = {}; this.nTrick = {}; this.stK = 0; this.stT = rand(9); this.leanX = this.leanZ = 0; this.pv = V(); this.acc = V(); this.fo = { Right: 0, Left: 0 }; this.pel = 0; this.fk = { r: 0, l: 0 }; this.limbT = 0; this._cape(); this.setElement('fire'); this.len = null;
   }
@@ -43,10 +44,10 @@ export class Hero {
     const c = this.cape = new THREE.Mesh(g, m); c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; this.g.scene.add(c); this.cp = new Float32Array(GW * GH * 3); this.cq = new Float32Array(GW * GH * 3); this.capeInit = false;
   }
   _mkJets() { return this.jets ||= ['r', 'l', 'R', 'L'].map(k => { const j = new Jet(this.g.scene); j.id = k; return j; }); }
-  dispose() { this.cape.removeFromParent(); this.cape.geometry.dispose(); this.cape.material.dispose(); this.jets?.forEach(j => { j.g.removeFromParent(); }); this.ride.dispose(); this.sk.off(); this.rig.dispose(); }
-  setElement(el) { this.el = el; const c = PAL[el].light, u = this.rig.body.userData.u; this.uC.value.copy(c); u.uGlow.value.copy(c); this.rig.sashM?.color.setHex(CLOTH[el]); this.uE.value.setHex(CLOTH[el]); this.rig.eyeM.color.copy(c).multiplyScalar(3.2); }
+  dispose() { this.cape.removeFromParent(); this.cape.geometry.dispose(); this.cape.material.dispose(); this.jets?.forEach(j => { j.g.removeFromParent(); }); this.fring?.dispose(); this.ride.dispose(); this.sk.off(); this.rig.dispose(); }
+  setElement(el) { this.el = el; const c = PAL[el].light, u = this.rig.body.userData.u; this.uC.value.copy(c); u.uGlow.value.copy(c); const w = this.cloth ?? CLOTH[el]; this.rig.sashM?.color.setHex(w); this.uE.value.setHex(w); this.rig.eyeM.color.copy(c).multiplyScalar(3.2); }
   /** 0 hidden, 1 shadow only (first person), 2 visible. */
-  show(v) { if (v === this.vis) return; this.vis = v; this.root.visible = this.cape.visible = v > 0; const f = m => { if (m) { m.colorWrite = m.depthWrite = v === 2; } }; this.rig.mats.forEach(f); f(this.cape.material); f(this.rig.eyeM); for (const o of this.rig.glowOnly) o.visible = v === 2; if (v === 2) this.capeInit &&= this.wasV; }
+  show(v) { if (v === this.vis) return; this.vis = v; this.root.visible = v > 0; this.cape.visible = v > 0 && !this.bare; const f = m => { if (m) { m.colorWrite = m.depthWrite = v === 2; } }; this.rig.mats.forEach(f); f(this.cape.material); f(this.rig.eyeM); for (const o of this.rig.glowOnly) o.visible = v === 2; if (v === 2) this.capeInit &&= this.wasV; }
   /** World position of a palm. */
   palm(k, out = V()) { const B = this.rig.bones, on = k === 'r' && this.limbT > 0; if (on && this.limb.endsWith('Foot')) return B[this.limb].getWorldPosition(out).lerp(B[this.limb.replace('Foot', 'ToeBase')].getWorldPosition(this._pm ||= V()), .8); const n = on ? this.limb.slice(0, -4) : k === 'r' ? 'Right' : 'Left'; B[n + 'Hand'].getWorldPosition(out); const m = B[n + 'HandMiddle1']; if (m) out.lerp(m.getWorldPosition(this._pm ||= V()), .9); return out; }
   get busy() { return !!this.acro.a || this.mv.on; }
@@ -82,7 +83,7 @@ export class Hero {
     C.set(0, .98, 0); C2.copy(C).applyEuler(r.rotation); r.position.set(P.pos.x, P.grounded ? P.sy : P.pos.y, P.pos.z).add(C).sub(C2); { const f = this.acro.fwd; if (f) { r.position.x += Math.sin(this.yaw) * f; r.position.z += Math.cos(this.yaw) * f; } } { const x = -Math.sin(this.leanZ) * .95, z = Math.sin(this.leanX) * .95, sn = Math.sin(this.yaw), cs = Math.cos(this.yaw); r.position.x += x * cs + z * sn; r.position.z += z * cs - x * sn; } r.position.y += drop + (P.grounded ? Math.abs(Math.sin(this.acro.a?.low ? this.acro.u * Math.PI : 0)) * .1 : 0) + (P.lift || 0) + (P.rise || 0) + this.sk.lift(); if (swim) r.position.y += .12;
     this.vel.set(0, 0, 0); if (P.grounded || P.dead) this.vel.copy(P.vel); if (this.vel.lengthSq() < .05) this.vel.set(0, 0, 0); this.dead = P.dead; this.stag = P.hurtT < .3 && !P.dead ? .3 - P.hurtT : 0; this.lean = (P.grounded && !fight ? clamp((hs - 5) / 9) * .28 : 0) + P.land * .5; if (P.dashT > 0) this.lean = .5; if (sk > 0) { this.lean *= 1 - sk; if (this.el !== 'storm') this.vel.multiplyScalar(1 - sk); } if (g.cine.active) this.shout = P.talk ? Math.abs(Math.sin(G.uTime.value * 8.3)) * .20 + Math.abs(Math.sin(G.uTime.value * 13.1))* .10 : 0; else this.shout = 0;
     if (P.st) this.st = P.st; const ice = this.st.freeze > 0; R.update(dt, this); if (P.dead && !ice) this.mv.apply(1); else if (!ice) this._pose(dt, P, H, tw, fly, swim, clip, sp, surf); if (sk > .02) this.sk.plant(R, P, sk);
-    R.model.updateWorldMatrix(true, true); this._jets(dt, P, (fly || sk > .35) && this.el === 'fire', clip, sp); this.ride.update(dt, P, fly && this.el !== 'fire', sp); this.sk.draw(dt, P, hs); if (!far) this._fx(dt, P); this.cape.visible = !far; if (!far) this._sim(dt, P); else this.capeInit = false;
+    R.model.updateWorldMatrix(true, true); this._jets(dt, P, (fly || sk > .35) && this.el === 'fire', clip, sp); this.ride.update(dt, P, fly && this.el !== 'fire', sp); this.sk.draw(dt, P, hs); this._coil(dt, P); if (!far) this._fx(dt, P); this.cape.visible = !far && !this.bare; if (!far) this._sim(dt, P); else this.capeInit = false;
     if (R.stone) { const a = H.armor; R.stone.visible = a > .02 && vis === 2; if (R.stone.visible) R.stone.material.userData.u.uDis.value = 1 - a; }
     this._awake(P); R.body.userData.u.uGlowK.value = P.castGlow * 1.6; this.uK.value = P.castGlow; this.wasV = vis === 2;
   }
@@ -171,12 +172,17 @@ export class Hero {
     if (on) { const m = this.feet(); F.light(q.copy(m).addScaledVector(vn, .7 * fast).setY(m.y - .7 * (1 - fast)), PAL.fire.light, 1.6 + bo * 2.4, 13, .35); }
   }
   /** Elemental matter around the hands, in the world rather than on the lens. */
+  /** In the filmed realms fire is a coil that turns around the hands while the hero stands ready. */
+  _coil(dt, P) {
+    const on = this.g.film && !this.npc && this.el === 'fire' && P.avail?.fire !== false && !this.g.cine.active && !P.flying && !P.swim && this.vis === 2; if (!on && !this.fring) return; const a = this._ca ||= V(), b = this._cb ||= V(), d = this._cd ||= V(); this.palm('r', a); this.palm('l', b); d.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const near = 1 - smooth(.55, 1.0, a.distanceTo(b)), k = on ? Math.max(this.ready > 0 ? .55 : 0, Math.min(1, P.castGlow * 1.3), P.abil.charge || 0) * near : 0; (this.fring ||= new Coil(this.g)).set(dt, a, b, d, k, P.vel);
+  }
   _fx(dt, P) {
     if (this.vis !== 2 || this.g.cine.active && !this.npc) return; const F = this.g.fx, p = F.p, el = this.el, cg = P.castGlow * (this.npc ? .6 : 1), can = P.avail?.[el] !== false, w = this._w ||= V(), ch = P.abil.charge || 0; if (!can || (P.flying && cg < .05)) return;
     for (const k of ['r', 'l']) {
       this.palm(k, w); if (el === 'storm') { if (Math.random() < dt * (5 + cg * 26) * F.k) { const a = rand(TAU), l = .16 + cg * .25; F.lightning(w, V(w.x + Math.cos(a) * l, w.y + rand(-l, l), w.z + Math.sin(a) * l), 0x8fb4ff, .008 + cg * .008, .08, { jag: .25, br: 1 }); } if (cg > .05) F.light(w, PAL.storm.light, cg * .9, 4, .6); continue; }
-      const n = (el === 'fire' ? (this.npc ? 14 : 34) + cg * 90 : 5 + cg * 40) * dt * F.k; for (let i = 0; i < n || Math.random() < n - i; i++) { if (i > 10) break; const j = .045 + ch * .05, u = Math.random() * dt, x = w.x + rand(-j, j) - P.vel.x * u, y = w.y + rand(-j, j) - P.vel.y * u, z = w.z + rand(-j, j) - P.vel.z * u;
-        if (el === 'fire') p.emit(x, y, z, P.vel.x * .92 + rand(-.1, .1), P.vel.y * .8 + rand(.4, 1.1), P.vel.z * .92 + rand(-.1, .1), rand(.18, .38), .05 + cg * .05 + ch * .06, .1 + cg * .09 + ch * .1, Math.random() < .5 ? T.FLAME : T.FLAME2, PAL.fire.mid, PAL.fire.cool, -.1, 1, 1);
+      const fm = this.g.film ? .55 : 1, n = (el === 'fire' ? (this.npc ? 14 : 34) + cg * 90 : 5 + cg * 40) * dt * F.k; for (let i = 0; i < n || Math.random() < n - i; i++) { if (i > 10) break; const j = .045 + ch * .05, u = Math.random() * dt, x = w.x + rand(-j, j) - P.vel.x * u, y = w.y + rand(-j, j) - P.vel.y * u, z = w.z + rand(-j, j) - P.vel.z * u;
+        if (el === 'fire') p.emit(x, y, z, P.vel.x * .92 + rand(-.1, .1), P.vel.y * .8 + rand(.4, 1.1), P.vel.z * .92 + rand(-.1, .1), rand(.18, .38), (.05 + cg * .05 + ch * .06) * fm, (.1 + cg * .09 + ch * .1) * fm, Math.random() < .5 ? T.FLAME : T.FLAME2, PAL.fire.mid, PAL.fire.cool, -.1, 1, 1);
         else if (el === 'water') p.emit(x, y, z, P.vel.x * .92 + rand(-.3, .3), rand(-.1, .5), P.vel.z * .92 + rand(-.3, .3), rand(.3, .6), .03 + ch * .03, .015, T.DROP, [.8, .95, 1.05, .9], [.6, .8, .95, .2], 3, 0, 0);
         else if (el === 'air') p.emit(x, y, z, P.vel.x * .92 + rand(-.8, .8), rand(-.2, .5), P.vel.z * .92 + rand(-.8, .8), rand(.25, .5), .06, .2, T.WISP, [.8, 1.15, 1.1, .5], [.6, .9, .9, 0], 0, 1.5, .8);
         else p.emit(x, y, z, P.vel.x * .92 + rand(-.3, .3), rand(-.3, .3), P.vel.z * .92 + rand(-.3, .3), rand(.5, .9), .03, .08, T.DUST, [.3, .25, .19, .3], [.35, .3, .23, 0], .1); }

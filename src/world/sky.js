@@ -23,7 +23,7 @@ export class Sky {
     if (this.preset) this.fillClouds();
   }
   _march(t, y0, y1) { const r = this.renderer, o = r.getRenderTarget(), a = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; t.scissorTest = true; t.scissor.set(0, y0, this.cn, y1 - y0); r.setRenderTarget(t); r.render(this.cs, this.cc); r.setRenderTarget(o); r.shadowMap.autoUpdate = a; }
-  fillClouds() { if (!this.cl) return; const u = this.cq.material.uniforms.uTime; u.value = G.uTime.value; this._march(this.cl[0], 0, this.cn); G.tCloudA.value = G.tCloudB.value = this.cl[0].texture; G.uCloudMix.value = 1; G.uCloudOn.value = 1; this.ca = 0; this.cb = 0; this.cw = 1; this.cy = 0; this.ct = 0; u.value += 9; }
+  fillClouds() { if (!this.cl) return; const u = this.cq.material.uniforms.uTime; u.value = G.uTime.value; this._march(this.cl[0], 0, this.cn); G.tCloudA.value = G.tCloudB.value = this.cl[0].texture; G.uCloudMix.value = 1; G.uCloudOn.value = this.preset?.soft ? 2 : 1; this.ca = 0; this.cb = 0; this.cw = 1; this.cy = 0; this.ct = 0; u.value += 9; }
   _clouds(dt) {
     if (!this.cl) return; this.ct += dt; G.uCloudMix.value = Math.min(1, this.ct / 8); const S = 48, h = this.cn / S;
     if (this.cy < S && this.ct > this.cy * .15) { this._march(this.cl[this.cw], Math.floor(this.cy * h), Math.floor((this.cy + 1) * h)); this.cy++; }

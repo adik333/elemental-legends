@@ -12,7 +12,7 @@ const SCAR = 512;
 const nat = (c, k = .5) => { const q = new THREE.Color(c), l = q.r * .3 + q.g * .6 + q.b * .1; return q.setRGB(l + (q.r - l) * .7, l + (q.g - l) * .7, l + (q.b - l) * .7).multiplyScalar(k); };
 
 /** What falls from the trees of each realm: petals, maple leaves, embers of autumn. */
-const LITTER = { 1: [0xff9cc4, 0xffc4da, 0xb8c860], 2: [0xd8481a, 0xf09a28, 0x9a3414], 3: [0xff9cc8, 0xffd0e4, 0xe070a8], 4: [0x8cc050, 0xe8d080, 0xff9ab8], 5: [0xc84a1a, 0xe8962a, 0x6e3218], 6: [0xff88bc, 0xffc0dc, 0xf0b040], 7: [0xffa8c8, 0xffe4ee, 0xf0a038], 8: [0xffd070, 0xffb0c8, 0xe88038], 9: [0xff90b4, 0xffd880, 0xff7a58] };
+const LITTER = { 1: [0xff9cc4, 0xffc4da, 0xb8c860], 2: [0xd8481a, 0xf09a28, 0x9a3414], 3: [0xff9cc8, 0xffd0e4, 0xe070a8], 4: [0x8cc050, 0xe8d080, 0xff9ab8], 5: [0xc84a1a, 0xe8962a, 0x6e3218], 6: [0xff88bc, 0xffc0dc, 0xf0b040], 7: [0xffa8c8, 0xffe4ee, 0xf0a038], 8: [0xffd070, 0xffb0c8, 0xe88038], 9: [0xff90b4, 0xffd880, 0xff7a58], 10: [0xf4a0b8, 0xf8c4d0, 0xd87890] };
 const nat2 = c => new THREE.Color(c).multiplyScalar(.8);
 export class Terrain {
   constructor(def, quality) {
@@ -121,7 +121,7 @@ export class Terrain {
     const R1 = 26 + 12 * q.grass, a2c = q.msaa > 0, add = o => { const m = plantRing(F, NN, { a2c, ...o }); if (m) { this.group.add(m); this.grass = m; } };
     const R0 = 13 + 4 * q.grass; this.group.add(this.grass = bladeRing(F, NN, { count: Math.round(8200 * q.grass), R: R0, blades: 13 }));
     add({ count: Math.round(15000 * q.grass), R: R1, inner: R0, quads: 2, wide: 1.8 }); if (q.grass >= .5) add({ count: Math.round(13000 * q.grass), R: 60 + 40 * q.grass, inner: R1, quads: 2, size: 1.2, wide: 3, jit: 2.2 });
-    const lt = LITTER[this.def.id]; if (lt) this.group.add(litterRing(F, NN, { count: Math.round(13000 * q.grass), size: .088, R: 24 + 6 * q.grass, col: lt.map(nat2), water: this.def.water }));
+    const lt = LITTER[this.def.id]; if (lt) this.group.add(litterRing(F, NN, { count: Math.round(13000 * q.grass), size: this.def.id === 10 ? .055 : .088, R: 24 + 6 * q.grass, col: lt.map(nat2), water: this.def.water }));
     if (this.def.flowers) add({ count: Math.round(2600 * q.grass), R: 20 + 14 * q.grass, quads: 2, jit: .5, flowers: this.def.flowers });
   }
   /** Forget every mark painted so far. */

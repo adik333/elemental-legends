@@ -31,11 +31,11 @@ import { loadRigs } from './enemies/rigs.js';
 import { loadPeople, preload, VIEW } from './enemies/human.js';
 import { Hero } from './player/body.js';
 import { Bender } from './enemies/bender.js';
-import { DARK } from './enemies/person.js';
+import { DARK, LOOKS } from './enemies/person.js';
 import { Celestial } from './world/celestial.js';
 Enemies.Bender = Bender;
 import { UI } from './ui/ui.js';
-import { setLang } from './core/i18n.js';
+import { setLang, t } from './core/i18n.js';
 import { Net } from './net/link.js';
 
 export const QUALITY = {
@@ -57,7 +57,7 @@ class Game {
   }
   _guess() { let r = ''; try { const gl = this.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); r = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { /* masked */ } if (/swiftshader|llvmpipe|software/i.test(r)) return 'low'; if (/RTX|Radeon RX|Apple M[1-9]|GTX 1[0-9]{3}|GTX 9[78]0|Arc/i.test(r)) return 'high'; return 'medium'; }
   saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(this.settings)); } catch { /* storage blocked */ } this.audio.volumes(); this.applySettings(); }
-  applySettings() { G.uToon.value = (this.pipeline.opts.toon = this.settings.art !== 'film') ? 1 : 0; Object.assign(this.input.keys, DEFAULT_KEYS, this.settings.keys); if (this.state !== 'play') this.camera.fov = this.settings.fov; this.camera.updateProjectionMatrix(); this.ui.classes(); }
+  applySettings() { G.uToon.value = (this.pipeline.opts.toon = this.settings.art !== 'film' && !this.film) ? 1 : 0; Object.assign(this.input.keys, DEFAULT_KEYS, this.settings.keys); if (this.state !== 'play') this.camera.fov = this.settings.fov; this.camera.updateProjectionMatrix(); this.ui.classes(); }
   applyQuality(name) { this.settings.quality = name; const q = name === 'auto' ? this._guess() : name; this.qName = q; Object.assign(this.quality, QUALITY[q]); const p = this.pipeline; Object.assign(p.opts, OPTS(this.quality)); if (this.sky.cn !== this.quality.clouds) this.sky.setClouds(this.quality.clouds); p.scale = this.quality.scale; p.dirty = true; this.fx.k = this.quality.particles; this.fx.vol.setSteps(q); const s = this.sky.sun.shadow; if (s.mapSize.x !== this.quality.shadow) { s.mapSize.set(this.quality.shadow, this.quality.shadow); s.map?.dispose(); s.map = null; } this.resize(); this.saveSettings(); }
   async boot() {
     const step = (k, t) => new Promise(r => { this.ui.boot(k, t); TEST ? setTimeout(r, 0) : requestAnimationFrame(() => setTimeout(r, 0)); }); this.audio = new Audio(this.settings); setLang(Q.get('lang') || this.settings.lang); this.ui = new UI(this); await step(.08, 'Kindling the forge'); this.input = new Input(this.canvas); this.applySettings(); Object.assign(this.pipeline.opts, OPTS(this.quality)); this.pipeline.scale = this.quality.scale; this.resize();
@@ -70,9 +70,11 @@ class Game {
 
   // ---- world -----------------------------------------------------------
   loadLevel(i) { this.audio?.hush();
-    this.enemies.clear(); this.spells.clear(); this.fx.clear(); if (this.level) this.level.dispose(); const d = LEVELS[i], pl = this.pipeline; this.levelIndex = i; this.sky.apply({ ...d.atmos }); this.celest.reset(); this.crowd?.clearAll(); this.ease = undefined; const L = this.level = new Level(this, d); this.crowd = new Crowd(this, L); d.build(L); dress(L); outland(L); this.high = new HighSky(L); flushWindows(L); L.finalize(); this.scene.add(L.group); this.fx.setWeather(d.weather); const p = pl.post, a = d.atmos; p.exposure = a.exp; p.sat = a.sat; pl.mFin.uniforms.uLift.value.set(...a.lift); pl.mFin.uniforms.uGain.value.set(...a.gain); this.zone = null; pl.farKey = (pl.farKey || 0) + 1; pl.lumReset = true; this.zk = { sun: a.sunI ?? 3, amb: a.ambI ?? .7, env: this.sky.envI, fog: a.fog ?? .003, exp: a.exp, tint: [1, 1, 1] }; this.zb = { ...this.zk, tint: new THREE.Color(a.fogTint ?? 0xffffff).toArray() };
+    this.enemies.clear(); this.spells.clear(); this.fx.clear(); if (this.level) this.level.dispose(); const d = LEVELS[i], pl = this.pipeline; this.levelIndex = i; this.film = !!d.film; this.applySettings(); this.sky.apply({ ...d.atmos }); this.celest.reset(); this.crowd?.clearAll(); this.ease = undefined; const L = this.level = new Level(this, d); this.crowd = new Crowd(this, L); d.build(L); dress(L); outland(L); this.high = new HighSky(L); flushWindows(L); L.finalize(); this.scene.add(L.group); this.ui.hudEl?.setAttribute('data-place', d.film ? t(d.place) : ''); this._look(d.look); this.fx.setWeather(d.weather); const p = pl.post, a = d.atmos; p.exposure = a.exp; p.sat = a.sat; pl.mFin.uniforms.uLift.value.set(...a.lift); pl.mFin.uniforms.uGain.value.set(...a.gain); this.zone = null; pl.farKey = (pl.farKey || 0) + 1; pl.lumReset = true; this.zk = { sun: a.sunI ?? 3, amb: a.ambI ?? .7, env: this.sky.envI, fog: a.fog ?? .003, exp: a.exp, tint: [1, 1, 1] }; this.zb = { ...this.zk, tint: new THREE.Color(a.fogTint ?? 0xffffff).toArray() };
     if (this.prog.relics.length && L.relics) for (const r of L.relics) if (this.prog.relics.includes(r.id)) { r.got = true; r.mesh.visible = false; } this._lore(i + 1); this.wilds?.dispose(); this.wilds = new Wilds(this, L); return L;
   }
+  /** Some realms dress the hero in clothes of their own. */
+  _look(k) { if (!this.body || (this.body.wear || null) === (k || null)) return; this.body.dispose(); this.body = this.player.body = new Hero(this, k ? { person: LOOKS[k] } : {}); this.body.wear = k; this.body.show(0); this.body.setElement(this.player.el || 'fire'); }
   /** Reading stones: small glowing runes carrying written fragments. */
   _lore(id) { const L = this.level; L.lore = (LORE[id] || []).map(([x, z, title, text], i) => { const k = `${id}-${i}`, y = L.ground(x, z, L.h(x, z) + 3, 3).h; const m = new THREE.Mesh(new THREE.OctahedronGeometry(.16, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9fd8ff).multiplyScalar(2.2) })); m.position.set(x, y + 1.25, z); L.group.add(m); return { x, y, z, title, text, k, m }; }); }
   /** Dawnrift: the light itself changes as you cross from one half to the other. */

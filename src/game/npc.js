@@ -1,13 +1,13 @@
 // Friendly characters: the warden's echo and the villagers of Emberford.
 import * as THREE from 'three';
 import { Humanoid } from '../enemies/rigs.js';
-import { FOLK, SAGE } from '../enemies/person.js';
+import { FOLK, DUSK, SAGE } from '../enemies/person.js';
 import { PAL, T } from '../fx/fx.js';
 import { V, rand, damp, angDiff, clamp } from '../core/util.js';
 
 export class NPC {
   constructor(game, kind, x, z, o = {}) {
-    this.g = game; this.kind = kind; const i = o.i ?? Math.random() * 20 | 0, w = kind === 'warden'; this.rig = new Humanoid(w ? { person: SAGE, glow: 0x66d0ff, glowK: .5, eye: 0xbff0ff, ghost: 0x123c70, scale: 1.04 } : { person: o.person || FOLK[i % FOLK.length], scale: o.scale ?? rand(.94, 1.02) });
+    this.g = game; this.kind = kind; const i = o.i ?? Math.random() * 20 | 0, w = kind === 'warden'; this.rig = new Humanoid(w ? { person: SAGE, glow: 0x66d0ff, glowK: .5, eye: 0xbff0ff, ghost: 0x123c70, scale: 1.04 } : { person: o.person || (game.level?.def.film ? DUSK : FOLK)[i % FOLK.length], scale: o.scale ?? rand(.94, 1.02) });
     this.pos = V(x, o.y ?? game.level.ground(x, z, game.level.h(x, z) + 2.4, 1).h, z); this.vel = V(); this.yaw = o.yaw ?? 0; this.st = { freeze: 0, burn: 0 }; this.stag = 0; this.state = 'idle'; this.dead = false; this.to = null; this.t = rand(9); this.look = 0; this.faceP = o.face ?? true; game.scene.add(this.rig.root); this.crouch = o.crouch; this.a = w ? 0 : 1;
   }
   walk(x, z, sp = 3.4) { this.to = [x, z, sp]; }
