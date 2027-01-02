@@ -99,10 +99,10 @@ float pat(vec2 p,int k){ // embroidery motifs, 1 on the thread
 /** One material for a whole costume: weave, silk, leather, metal, lacquer, gold embroidery and fur, chosen per vertex. */
 export function wearMat(o = {}) {
   const m = new THREE.MeshPhysicalMaterial({ color: o.color ?? 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1, ior: 1.45 }), C = TEX.cloth, L = TEX.leather;
-  const u = m.userData.u = { ...fxU(), uGlowK: { value: 0 }, tC: { value: C.a }, tCn: { value: C.n }, tL: { value: L.a }, tLn: { value: L.n }, uPat: { value: o.pat ?? 0 }, uDust: { value: o.dust ?? .5 }, uGhost: { value: new THREE.Color(o.ghost ?? 0) }, uRimC: G.uHorizon };
+  const u = m.userData.u = { ...fxU(), uGlowK: { value: 0 }, tC: { value: C.a }, tCn: { value: C.n }, tL: { value: L.a }, tLn: { value: L.n }, uWorn: { value: o.worn ? 1 : 0 }, uPat: { value: o.pat ?? 0 }, uDust: { value: o.dust ?? .5 }, uGhost: { value: new THREE.Color(o.ghost ?? 0) }, uRimC: G.uHorizon };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); bp(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aU;attribute float aK;varying vec2 vU;varying float vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=aU;vK=aK;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FX_PARS}varying vec2 vU;varying float vK;uniform sampler2D tC,tCn,tL,tLn;uniform int uPat;uniform float uDust,uGlowK;uniform vec3 uGhost,uRimC;float wR,wM,wH,wS;vec3 wN;${EMB}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FX_PARS}varying vec2 vU;varying float vK;uniform sampler2D tC,tCn,tL,tLn;uniform int uPat;uniform float uDust,uGlowK,uWorn;uniform vec3 uGhost,uRimC;float wR,wM,wH,wS;vec3 wN;${EMB}`)
       .replace('#include <lights_physical_pars_fragment>', softLight('vec3(.16,.13,.12)'))
       .replace('#include <map_fragment>', `
       {int k=int(vK+.5);float dist=length(vViewPosition),near=smoothstep(14.,3.,dist);vec4 ca=texture2D(tC,vU*4.5),cn=texture2D(tCn,vU*4.5),la=texture2D(tL,vU*3.2),ln=texture2D(tLn,vU*3.2);
@@ -116,6 +116,10 @@ export function wearMat(o = {}) {
       else if(k==5){float fw=smoothstep(.0040,.0013,pf),d=mix(.45,pat(vU*38.,uPat),fw);c=mix(c*vec3(.20,.16,.15),c*1.15,d);wM=d*.8;wR=mix(.7,.36,d);wH=d*.0010*fw+mid*.002;wN=vec3((cn.xy*2.-1.)*.4,0.);}
       else if(k==6){float g=vn3(vBP*vec3(60.,60.,14.));c*=mix(.6,1.25,g);wR=.32;}
       else{c*=mix(.62,1.2,fin);wR=.95;wS=1.3;}
+      if(uToon<.5&&k!=3){float sc=smoothstep(.50,.78,vn3(vBP*vec3(26.,8.,26.))*.62+vn3(vBP*vec3(120.,40.,120.))*.42);c*=mix(.90,1.16,sc);wR=mix(wR,min(1.,wR+.14),1.-sc);float fo=vn3(vBP*vec3(17.,4.5,17.)+vn3(vBP*9.)*1.6);float cr=1.-abs(fo*2.-1.);wH+=cr*(k==2||k==4?.0045:.011);
+       if(uWorn>.5&&k<3){ // travelled leather: pressed folds, pale rubbed edges and sewn seams down the back and sides
+        float f2=vn3(vBP*vec3(9.,3.2,9.)+vn3(vBP*5.)*2.3),c2=pow(1.-abs(f2*2.-1.),3.);wH+=c2*.016;c*=mix(.70,1.12,smoothstep(0.,.55,abs(f2-.5)*2.))*mix(.9,1.1,cr);c=mix(c,c*1.7+vec3(.018,.012,.008),smoothstep(.62,.9,c2*fin+.28*big)*.6);
+        float sx=min(abs(vBP.x),abs(abs(vBP.x)-.105)),on=step(vBP.z,0.)*step(1.14,vBP.y)*step(vBP.y,1.42)*near;c*=1.-.55*on*smoothstep(.0045,.001,sx);wH-=on*smoothstep(.006,.0,sx)*.003;float st=on*smoothstep(.0022,.0012,abs(sx-.0085))*step(.42,fract(vBP.y*72.));c=mix(c,vec3(.30,.20,.12),st*.8);}}
       float dust=uDust*smoothstep(.55,.04,vBP.y+(big-.5)*.3)*(.4+.6*mid);c=mix(c,vec3(.16,.12,.085),dust*.55);wR=mix(wR,.95,dust*.6);if(uToon>.5){c=mix(c,diffuseColor.rgb*mix(1.12,1.,wM),.72);near*=.15;}wN*=near;wH*=mix(.45,1.,near)*(1.-uToon*.8);
       diffuseColor.rgb=c;}${FX_MAP}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(wR,.25,uFrost*.7);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=wM*(1.-uFrost);')
@@ -126,6 +130,20 @@ export function wearMat(o = {}) {
   m.customProgramCacheKey = () => 'wear'; return m;
 }
 
+/** A hasty topknot: the bun loses its roundness and loose strands stick out of it and of the temples. */
+const wild = new WeakMap(); function tousle(g) {
+  let o = wild.get(g); if (o) return o; const P = g.attributes.position, Nn = g.attributes.normal, n = P.count, ix = g.index, names = Object.keys(g.attributes), at = {}; for (const k of names) at[k] = Array.from(g.attributes[k].array.slice(0, n * g.attributes[k].itemSize)); const I = ix ? Array.from(ix.array) : Array.from({ length: n }, (_, i) => i);
+  let zm = 1e9; for (let i = 0; i < n; i++) zm = Math.min(zm, P.getZ(i)); const c = [0, 0, 0]; let m = 0; for (let i = 0; i < n; i++) if (P.getZ(i) < zm + .05) { c[0] += P.getX(i); c[1] += P.getY(i); c[2] += P.getZ(i); m++; } for (let i = 0; i < 3; i++) c[i] /= m;
+  const bun = [], rest = [], R = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), w = (x, y, z) => Math.sin(x * 71 + y * 43) * Math.sin(y * 89 - z * 57 + 1) + .6 * Math.sin(z * 131 + x * 97 + 2);
+  for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), d = Math.hypot(x - c[0], y - c[1], z - c[2]), k = Math.max(0, Math.min(1, (.095 - d) / .035)), q = w(x, y, z), e = 1 + k * (.16 * q + .05), f = .0022 * q * (1 - k); (k > .5 ? bun : rest).push(i);
+    at.position[i * 3] = c[0] + (x - c[0]) * e + Nn.getX(i) * f; at.position[i * 3 + 1] = c[1] + (y - c[1]) * (e + k * .12) + Nn.getY(i) * f; at.position[i * 3 + 2] = c[2] + (z - c[2]) * e + Nn.getZ(i) * f; }
+  for (let s = 0; s < 120 && bun.length && rest.length; s++) { // ribbons of hair: root on the surface, out along the normal, then down
+    const b = s < 78, r = b ? bun[Math.floor(R() * bun.length)] : rest[Math.floor(R() * rest.length)], N = [Nn.getX(r), Nn.getY(r), Nn.getZ(r)], a = [0, 1, 2].map(k => at.position[r * 3 + k]), t = [R() - .5, R() - .3, R() - .5], L = b ? .035 + R() * .075 : .03 + R() * .05, W = .0016 + R() * .0026, sx = [N[1] * t[2] - N[2] * t[1], N[2] * t[0] - N[0] * t[2], N[0] * t[1] - N[1] * t[0]], sl = Math.hypot(...sx) || 1, v0 = at.position.length / 3;
+    for (let j = 0; j < 5; j++) for (const e of [-1, 1]) { const u = j / 4, h = W * (1 - u * .92) * e; for (const k of names) { const z = g.attributes[k].itemSize; if (k === 'position') for (let q = 0; q < 3; q++) at.position.push(a[q] + (N[q] * (b ? .75 : .3) + t[q] * 1.1) * L * u + (q === 1 ? -L * .8 * u * u : 0) + sx[q] / sl * h); else if (k === 'uv') at.uv.push(at.uv[r * 2] + e * .002, at.uv[r * 2 + 1]); else for (let q = 0; q < z; q++) at[k].push(at[k][r * z + q]); } }
+    for (let j = 0; j < 4; j++) { const q = v0 + j * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+  }
+  o = new THREE.BufferGeometry(); for (const k of names) { const q = g.attributes[k]; o.setAttribute(k, new THREE.BufferAttribute(new q.array.constructor(at[k]), q.itemSize, q.normalized)); } o.setIndex(I); o.boundingSphere = g.boundingSphere; wild.set(g, o); return o;
+}
 // ---------------------------------------------------------------- a living head
 /** Camera position and lens, set once a frame, so every person can pick its own level of detail. */
 export const VIEW = { p: new THREE.Vector3(), k: 1, a2c: true };
@@ -138,7 +156,7 @@ export class Face {
     if (!p.mask) {
       this.eye = own(eyeMat(p.face, p.eye ?? 0x4a3018)); this.parts.push(add(g.eye, this.eye, false)); const c = add(g.cards, own(cardMat(new THREE.Color(hc).lerp(new THREE.Color(0x100c0a), .3), ha)), false); c.morphTargetInfluences = this.w; this.parts.push(c);
       if (g.beard) this.parts.push(add(g.beard, own(hairMat('long01', p.bc ?? hc, ha))));
-      if (p.hair && g.hair[p.hair]) { const m = own(hairMat(p.hair, hc, ha)); this.uSway = m.userData.u.uSway; this.parts.push(add(g.hair[p.hair], m)); this.hairOn = !p.hat && !p.scarfHead; }
+      if (p.hair && g.hair[p.hair]) { const m = own(hairMat(p.hair, hc, ha)); this.uSway = m.userData.u.uSway; this.parts.push(add(p.katana ? tousle(g.hair[p.hair]) : g.hair[p.hair], m)); this.hairOn = !p.hat && !p.scarfHead; }
     }
     if (o.ghost) for (const m of [this.skin, ...this.parts.map(x => x.material)]) { m.emissive = new THREE.Color(o.ghost); m.emissiveIntensity = .5; }
   }

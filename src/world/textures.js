@@ -1,6 +1,7 @@
 // Photographed material sets (colour, normal, roughness, height, occlusion), packed on the GPU at load, and the triplanar material that uses them.
 // If a picture cannot be read, a painted stand-in is baked instead.
 import { loadPicture } from '../core/util.js';
+import { loadExtras } from './extras.js';
 import * as THREE from 'three';
 import { G } from '../core/shaderlib.js';
 
@@ -42,7 +43,7 @@ const BUMP = { rock: 3.2, grass: 2.2, dirt: 2.4, sand: 1.4, ash: 3.4, brick: 3, 
 const PHOTO = { rock: 'rock', cliff: 'rock', grass: 'grass', dirt: 'dirt', sand: 'sand', ash: 'ash', brick: 'brick', ivory: 'brick', pave: 'brick', cobble: 'brick', flag: 'brick', smooth: 'sand', bark: 'bark', wood: 'wood', planks: 'wood', roof: 'roof', plaster: 'sand', cloth: 'cloth', silk: 'cloth', leather: 'leather', metal: 'metal', snow: 'sand', forest: 'dirt', slabs: 'pave', crag: 'cliff', rubble: 'cobble', boards: 'planks' };
 /** Sets that only the filmed realms wear: fetched on the way there, older surfaces stand in until then. */
 const LATE = ['slabs', 'crag', 'rubble', 'boards']; let late = null;
-export const loadLate = (renderer, size) => late ||= (async () => { await loadMaterials(null, LATE); bakeTextures(renderer, size, LATE); })();
+export const loadLate = (renderer, size) => late ||= (async () => { await Promise.all([loadMaterials(null, LATE), loadExtras(Math.min(8, renderer.capabilities.getMaxAnisotropy()))]); bakeTextures(renderer, size, LATE); })();
 const SMALL = new Set(['cloth', 'silk', 'leather', 'metal', 'snow']);
 const pics = {};
 /** Cut-out sheets: `card` ground plants (2x4 cells), `leaf` tree foliage (2x2), `leafN` its normals. Null when a picture is missing. */

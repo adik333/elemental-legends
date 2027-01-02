@@ -1,4 +1,5 @@
 // Sky dome, sun/ambient rig, image-based lighting, weather and lightning.
+import { EXTRA } from './extras.js';
 import * as THREE from 'three';
 import { NOISE, ATMOS_PARS, SKY_FULL, CLOUD_FS, atmosUniforms, G } from '../core/shaderlib.js';
 import { lerp } from '../core/util.js';
@@ -35,7 +36,7 @@ export class Sky {
     const set = (k, v) => G[k].value.set(v);
     this.preset = a; set('uZenith', a.zenith); set('uHorizon', a.horizon); set('uCloudLit', a.cloudLit); set('uCloudDark', a.cloudDark); set('uFogTint', a.fogTint ?? 0xffffff);
     G.uCloudCov.value = a.cov ?? .5; G.uStars.value = a.stars ?? 0; G.uRainbow.value = a.rainbow ?? 0; a.fog = a.fog0 ??= (a.fog ?? .003) * .40; G.uFogD.value = a.fog; G.uFogY.value = a.fogY ?? 0; G.uFogK.value = a.fogK ?? .06;
-    G.uSunCol.value.set(a.sunCol).multiplyScalar(a.sunGlow ?? 1); this.sun.color.set(a.sunCol); a.sunI = a.sun0 ??= (a.sunI ?? 3) * 1.22; this.sun.intensity = a.sunI; this.hemi.color.set(a.amb ?? a.horizon); this.hemi.groundColor.set(a.ground ?? 0x3a3226); a.ambI = a.amb0 ??= (a.ambI ?? .7) * .62; this.hemi.intensity = a.ambI;
+    G.tSky.value = EXTRA.sky; G.uSkyOn.value = a.photo && EXTRA.sky ? 1 : 0; G.uSunCol.value.set(a.sunCol).multiplyScalar(a.sunGlow ?? 1); this.sun.color.set(a.sunCol); a.sunI = a.sun0 ??= (a.sunI ?? 3) * 1.22; this.sun.intensity = a.sunI; this.hemi.color.set(a.amb ?? a.horizon); this.hemi.groundColor.set(a.ground ?? 0x3a3226); a.ambI = a.amb0 ??= (a.ambI ?? .7) * .62; this.hemi.intensity = a.ambI;
     { const s = a.split; G.uSplit.value.set(s ? s.dir[0] : 0, s ? s.dir[1] : 0, s ? 1 : 0, 0); if (s) { set('uZenB', s.zenith); set('uHorB', s.horizon); } } this.envDome.material.uniforms.uGnd.value.set(a.ground ?? 0x3a3226).multiplyScalar(.5); this.storm = a.storm ?? 0; this.setSun(a.az, a.el);
     if (bake) this.fillClouds(); if (bake) this.bake(a.envI ?? .55);
   }

@@ -45,5 +45,5 @@ function skyTemple(L, x, y, z, seed) {
 }
 export class HighSky {
   constructor(L) { this.L = L; this.p = puffs(L.q); this.s = sea(); this.k = 0; L.group.add(this.s, this.p); const a = (L.def.seed || 1) * 1.7; skyTemple(L, Math.cos(a) * 300, 760 + (L.def.id % 3) * 90, Math.sin(a) * 300, 40 + L.def.id); L.updaters.push(dt => this.update(dt)); }
-  update() { const c = this.L.game.camera.position; this.p.userData.sort(c, G.uTime.value); const k = smooth(CLOUD_Y - 20, CLOUD_Y + 420, c.y); this.s.visible = k > .001; this.s.material.uniforms.uK.value = k; this.s.position.x = c.x; this.s.position.z = c.z; }
+  update() { const c = this.L.game.camera.position; this.p.visible = !G.uSkyOn.value || c.y > 160; this.p.userData.sort(c, G.uTime.value); const k = smooth(CLOUD_Y - 20, CLOUD_Y + 420, c.y); this.s.visible = k > .001; this.s.material.uniforms.uK.value = k; this.s.position.x = c.x; this.s.position.z = c.z; }
 }

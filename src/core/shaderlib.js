@@ -8,7 +8,7 @@ export const G = {
   uZenith: C(.1, .25, .6), uHorizon: C(.6, .7, .8), uCloudLit: C(1, .95, .9), uCloudDark: C(.35, .4, .5),
   uCloudCov: { value: .5 }, uStars: { value: 0 }, uFlash: { value: 0 }, uMoon: { value: 0 }, uComet: { value: 0 },
   uFogD: { value: .004 }, uFogY: { value: 0 }, uFogK: { value: .06 }, uFogTint: C(1, 1, 1),
-  tCloudA: { value: null }, tCloudB: { value: null }, uCloudMix: { value: 0 }, uCloudOn: { value: 0 }, uRainbow: { value: 0 },
+  tCloudA: { value: null }, tCloudB: { value: null }, uCloudMix: { value: 0 }, uCloudOn: { value: 0 }, uRainbow: { value: 0 }, tSky: { value: null }, uSkyOn: { value: 0 },
   uZenB: C(.05, .02, .16), uHorB: C(.32, .16, .5), uSplit: { value: new THREE.Vector4(0, 0, 0, 0) },
   uWind: { value: new THREE.Vector3(1, 0, .4) }, uPlayer: { value: new THREE.Vector3() },
 };
@@ -49,8 +49,11 @@ vec3 applyFog(vec3 col,vec3 cam,vec3 dir,float dist){
 
 /** Sky with clouds, sun, moonlit stars. Requires NOISE + ATMOS_PARS and uTime. */
 export const SKY_FULL = /* glsl */`
-uniform sampler2D tCloudA,tCloudB;uniform float uCloudMix,uCloudOn;
+uniform sampler2D tCloudA,tCloudB,tSky;uniform float uCloudMix,uCloudOn,uSkyOn;
 vec3 skyFull(vec3 d,float detail){
+ if(uSkyOn>.5){ // a photographed evening, turned so that its sun stands over ours
+  float az=atan(d.z,d.x)-atan(uSunDir.z,uSunDir.x);vec3 p=texture2D(tSky,vec2(.5854+az*.1591549,clamp(asin(clamp(d.y,0.,1.))*.6366198,.002,.998))).rgb;p*=p;float s=max(dot(d,uSunDir),0.);
+  p=p*(.80+p*.45)+uSunCol*(pow(s,1400.)*4.+pow(s,120.)*.16+pow(s,12.)*.02)+vec3(.6,.7,1.)*uFlash*.4;return mix(skyBase(d),p,smoothstep(-.03,.05,d.y));}
  vec3 c=skyBase(d);float sk=skySide(d),str=max(uStars,sk*.9);vec3 cL=mix(uCloudLit,vec3(.50,.30,.86),sk),cD=mix(uCloudDark,vec3(.15,.07,.34),sk),sC=uSunCol*(1.-sk*.9);
  float s=max(dot(d,uSunDir),0.);
  if(uSplit.z>0.&&d.y>.01){ // the tear between the two heavens, and curtains of light on the dark side
@@ -84,7 +87,7 @@ vec3 skyFull(vec3 d,float detail){
  return c;
 }`;
 
-export const atmosUniforms = () => { const o = {}; for (const k of ['uTime', 'uSunDir', 'uSunCol', 'uZenith', 'uHorizon', 'uCloudLit', 'uCloudDark', 'uCloudCov', 'uStars', 'uFlash', 'uFogD', 'uFogY', 'uFogK', 'uFogTint', 'tCloudA', 'tCloudB', 'uCloudMix', 'uCloudOn', 'uRainbow', 'uZenB', 'uHorB', 'uSplit']) o[k] = G[k]; return o; };
+export const atmosUniforms = () => { const o = {}; for (const k of ['uTime', 'uSunDir', 'uSunCol', 'uZenith', 'uHorizon', 'uCloudLit', 'uCloudDark', 'uCloudCov', 'uStars', 'uFlash', 'uFogD', 'uFogY', 'uFogK', 'uFogTint', 'tCloudA', 'tCloudB', 'uCloudMix', 'uCloudOn', 'uRainbow', 'tSky', 'uSkyOn', 'uZenB', 'uHorB', 'uSplit']) o[k] = G[k]; return o; };
 
 /** Marches a cloud slab for one texel of the hemisphere map. */
 export const CLOUD_FS = /* glsl */`varying vec2 vUv;uniform float uTime,uCloudCov;uniform vec3 uSunDir;${NOISE}

@@ -1,4 +1,5 @@
 // Costumes. One tailor cuts the clothes and armour of the hero, villagers, sages and Hollow soldiers as skinned patches; real faces and hands come from human.js.
+import { EXTRA } from '../world/extras.js';
 import * as THREE from 'three';
 import { V, lerp, clamp, smooth, TAU, rng } from '../core/util.js';
 
@@ -105,7 +106,7 @@ export function person(S, ix, lod = 1) {
   const SK = (a, v, h, fl, d = .012, pk = 1) => { const y = 1.075 - v * h, rx = tor(PI / 2, max(.95, y))[0], [, rz, cz] = TORSO(max(.95, y)), k = v * fl, pl = 1 + (.050 * sin(a * 9 + .6 * sin(v * 4 + a)) + .034 * (1 - 2 * abs(sin(a * 8.5 + 1))) + .012 * sin(a * 31 + v * 3)) * v ** .8 * pk; return [(rx + d + k) * pl * sin(a), y + .008 * v * sin(a * 9), cz + (rz + d + k * .9) * pl * cos(a)]; };
   // thigh guards of laced plates hang from the belt on both sides
   if (S.thigh) both(s => { add(sheet(n(26), n(28), (u, v) => { const a = s * lerp(.75, 2.35, u), p = SK(a, .10 + v * .86, .40, .10, .034, .3), r = saw4(v), c = sin(a), e = .010 * r; return [p[0] + c * e, p[1], p[2] + cos(a) * e]; }, (u, v) => { const r = (v * 4) % 1; return u < .04 || u > .96 || r > .9 ? O.trim : r < .2 && (u * 8) % 1 < .3 ? O.lace : r < .5 ? O.plate : shade(O.plate, 1.22); }), wSkirt); });
-  if (S.katana) { // sheathed blade thrust through the sash at the left hip, edge up
+  if (S.katana && !EXTRA.props?.katana) { // sheathed blade thrust through the sash at the left hip, edge up
     const a = [.10, 1.15, .32], d = [.30, -.40, -1.0], L0 = Math.hypot(...d), t = d.map(x => x / L0), at = (q, b = 0) => [a[0] + t[0] * q + .0, a[1] + t[1] * q - b, a[2] + t[2] * q]; const W = 'Hips', tube = (q0, q1, r0, r1, K, nv, k, bow = 0, sq = .7) => add(sheet(14, nv, (u, v) => { const q = lerp(q0, q1, v), g = u * TAU, r = lerp(r0, r1, v) * (v < .001 || v > .999 ? .0 : 1), c = at(q, bow * v * v); return [c[0] + r * sq * cos(g), c[1] + r * sin(g) * .92, c[2] + r * sin(g) * -.4]; }, K), W, A, k);
     tube(.30, 1.08, .0215, .018, (u, v) => v > .93 || (v > .1 && v < .13) ? gold : 0x14100e, 30, 4, .05); tube(.0, .27, .0195, .0215, (u, v) => { const x = v * 9, y = u * 4; return v < .06 || v > .95 ? gold : abs(((x + y) % 1) - .5) + abs(((x - y + 8) % 1) - .5) > .62 ? 0x8a7a60 : 0x1a1412; }, 40, 0); tube(.272, .286, .052, .052, gold, 4, 3, 0, .95); tube(.33, .37, .030, .030, O.belt, 5, 2); }
   if (long) { const h = S.len || .88; add(sheet(n(84), n(30), (u, v) => SK(u * TAU, v, h, .13), (u, v) => v > .955 ? O.trim : v > .89 ? O.second : abs(u - .06) < .010 ? O.trim : O.main), wSkirt); if (S.over) add(sheet(n(60), n(20), (u, v) => SK(lerp(.75, TAU - .75, u), v, h * .72, .14, .022, .8), (u, v) => v > .94 || u < .02 || u > .98 ? O.trim : O.second), wSkirt); }
@@ -172,7 +173,7 @@ export function maskGeo(base, mark, horn) {
 // face, hair: which real head and hairstyle from human.js; hc hair colour, eye iris; pat: embroidery (0 rings, 1 waves, 2 lattice, 3 flames, 4 clouds)
 export const HERO = { face: 'man', hair: 'culturalibre_hair_02', hc: 0x1a1210, eye: 0x4a8a6a, main: 0xd8cbb0, second: 0x1c3560, second2: 0xe8e2d2, trim: 0xb8842c, metal: 0xd8a850, inner: 0xe8e4da, pants: 0x20283c, boots: 0x3a2418, wraps: 0xb8a888, belt: 0x3a2214, plate: 0x16263e, bracer: 0x3a2214, vest: 1, elSash: 1, scroll: 1, scarf: 1, baldric: 1, pouch: 2, pauldron: 1, tallBoot: 1, fab: 1, pat: 0, seed: 3 };
 /** The same hero in the Ember Quarter: a wanderer in worn leather, plates at shoulder and thigh, a long blade at the belt. */
-export const LOOKS = { RONIN: { ...HERO, face: 'fire', hair: 'rehmanpolanski_hair_bun_brown', hc: 0x0c0908, main: 0x3a2c22, second: 0x2c221c, second2: 0x4a3626, trim: 0x54402c, metal: 0x7a6238, inner: 0x3c3026, pants: 0x1e1a18, boots: 0x1e1612, wraps: 0x4c3c2c, belt: 0x38241a, plate: 0x4a2c1e, lace: 0x8a5a34, bracer: 0x33231a, cloth: 0x3a3028, fab: 0, scroll: 0, pouch: 1, len: .62, torn: 1, katana: 1, thigh: 1, seed: 6 } };
+export const LOOKS = { RONIN: { ...HERO, face: 'fire', hair: 'rehmanpolanski_hair_bun_brown', hc: 0x0c0908, main: 0x785a40, second: 0x644834, second2: 0x866244, trim: 0x7a5c40, metal: 0x7a6238, inner: 0x5a4838, pants: 0x38302a, boots: 0x35271e, wraps: 0x6e5840, belt: 0x553828, plate: 0x6a4230, lace: 0x8a5a34, bracer: 0x50382a, cloth: 0x54463a, fab: 0, scroll: 0, pouch: 1, len: .62, torn: 1, katana: 1, thigh: 1, seed: 6 } };
 export const SAGE = { q: .8, face: 'granny', fem: 1, hair: 'rehmanpolanski_hair_bun_brown', hc: 0xf2f6fc, eye: 0x7ab0e0, robe: 'long', over: 1, sleeve: 'wide', main: 0xe6eef8, second: 0x4a7ab8, trim: 0xd8c080, inner: 0xffffff, pants: 0x9ab8e0, boots: 0x6a88b8, sash: 0x3a68a8, fab: 1, halo: 1, beads: 1, pat: 4 };
 const base = { q: .72 };
 export const FOLK = [
