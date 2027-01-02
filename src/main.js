@@ -5,7 +5,7 @@ import { Input, DEFAULT_KEYS } from './core/input.js';
 import { Audio } from './core/audio.js';
 import { G } from './core/shaderlib.js';
 import { V, clamp, damp, lerp, rand, Scripts, now, pick, TAU, HUE } from './core/util.js';
-import { DETAIL, loadMaterials, bakeTextures } from './world/textures.js';
+import { DETAIL, loadMaterials, loadLate, bakeTextures } from './world/textures.js';
 import { Level } from './world/level.js';
 import { LEVELS } from './world/levels.js';
 import { Sky } from './world/sky.js';
@@ -95,7 +95,7 @@ class Game {
     const show = o.reel !== undefined, t0 = performance.now(), def = show ? reelDef(o.reel) : o.task ? task(o.task) : o.free ? freeFlight(id) : o.trial ? trial(id) : MISSIONS[id - 1], map = def.map ?? def.id, g = this; if (show) { this.audio.ahead = 6; this.ui.show('hud'); this.ui.cine(true, false); this.ui.story(null, REEL[o.reel].card); this.ui.fade(0, 0); } else { this.ui.show('loading'); this.ui.loading(about(def), o.trial && !o.task, o.free); } this.state = 'loading'; this.input.unlock(); const go = () => {
       this.scripts.stop(); this._titles?.(); this.clash.stop(); this.mission?.dispose(); this.usedLevel = true; this.sealed = null; this.flyLock = false; this.trial = null; if (!o.retry) this.resolve = 0; this.godMode = false; this.prog.free = !!o.free; this.audio.mute = false; this.bossMusic = false; this.prog.granted = null; this.timeScale = 1; if (!o.keep) this.stats = { casts: 0, taken: 0, dealt: 0, kills: 0, time: 0, dodges: 0, reactions: 0, xp: 0, lvl: this.prog.level }; this.loadLevel(map - 1); this.enemyLevel = Math.max(def.lv + Math.round(stage * .5), Math.min(this.prog.level - 2, 20)); if (this.enemyLevel < 1) this.enemyLevel = 1; this.player.freeFly = false; this.player.reset(); this.player.third = this.player.wantThird ? 1 : 0; this.body.menu = false; this.body.show(0); const M = this.mission = new Mission(this, def, stage); M.retry = !!o.retry || stage > 0; if (o.retry) M.from = stage; if (o.top !== undefined) M.top = o.top; M.place(); this.crowd.fill(); this.hands.setElement(this.player.el = 'fire'); this.ui.element('fire'); this.ui.flasks(3); this.ui.objective(''); this.ui.boss(null); this.audio.music(show ? 'final' : LEVELS[map - 1].music); this.zinst = true; this._zones(1); this.zinst = false;
       G.uPlayer.value.copy(this.player.pos); for (let i = 0; i < 30; i++) { this.level.update(.1, this.player.pos); this.fx.update(.1); } if (!def.trial && def.id > 1 && def.id < 7) this.celest.auto(80, 110); this._warm(); if (show) return TEST ? this._reelGo(M) : setTimeout(() => this.reel && this._reelGo(M), Math.max(0, 2300 - performance.now() + t0)); this.ui.ready(() => { this.audio.start(); this.play(); M.begin(); });
-    }; TEST ? go() : setTimeout(go, 120);
+    }; if (LEVELS[map - 1].film) loadLate(this.renderer, this.quality.tex).then(go, go); else TEST ? go() : setTimeout(go, 120);
   }
   /** The trailer: the chapters of reel.js one after another, words on black while the next land is built. Any key ends it. */
   trailer(i = 0) {

@@ -39,27 +39,30 @@ const ROUGH = { rock: [.82, .2], grass: [.85, .1], dirt: [.9, .1], sand: [.93, .
 const BUMP = { rock: 3.2, grass: 2.2, dirt: 2.4, sand: 1.4, ash: 3.4, brick: 3, bark: 3, wood: 1.8, roof: 3, metal: 1, cloth: .7, leather: 1.1 };
 
 /** Photographed sets in assets/mat and the painted set that replaces each one if it is missing. */
-const PHOTO = { rock: 'rock', cliff: 'rock', grass: 'grass', dirt: 'dirt', sand: 'sand', ash: 'ash', brick: 'brick', ivory: 'brick', pave: 'brick', cobble: 'brick', flag: 'brick', smooth: 'sand', bark: 'bark', wood: 'wood', planks: 'wood', roof: 'roof', plaster: 'sand', cloth: 'cloth', silk: 'cloth', leather: 'leather', metal: 'metal', snow: 'sand', forest: 'dirt' };
+const PHOTO = { rock: 'rock', cliff: 'rock', grass: 'grass', dirt: 'dirt', sand: 'sand', ash: 'ash', brick: 'brick', ivory: 'brick', pave: 'brick', cobble: 'brick', flag: 'brick', smooth: 'sand', bark: 'bark', wood: 'wood', planks: 'wood', roof: 'roof', plaster: 'sand', cloth: 'cloth', silk: 'cloth', leather: 'leather', metal: 'metal', snow: 'sand', forest: 'dirt', slabs: 'pave', crag: 'cliff', rubble: 'cobble', boards: 'planks' };
+/** Sets that only the filmed realms wear: fetched on the way there, older surfaces stand in until then. */
+const LATE = ['slabs', 'crag', 'rubble', 'boards']; let late = null;
+export const loadLate = (renderer, size) => late ||= (async () => { await loadMaterials(null, LATE); bakeTextures(renderer, size, LATE); })();
 const SMALL = new Set(['cloth', 'silk', 'leather', 'metal', 'snow']);
 const pics = {};
 /** Cut-out sheets: `card` ground plants (2x4 cells), `leaf` tree foliage (2x2), `leafN` its normals. Null when a picture is missing. */
 export const PLANT = { card: null, leaf: null, leafN: null };
 /** Fetch and decode the pictures; onStep reports 0..1. */
-export async function loadMaterials(onStep) {
-  const L = Object.keys(PHOTO), one = f => loadPicture(new URL('../../assets/mat/' + f, import.meta.url)); let n = 0;
-  const cut = Promise.all([['card', 'plants.webp'], ['leaf', 'leaves.webp'], ['leafN', 'leaves_n.jpg']].map(async ([k, f]) => { try { PLANT[k] = new THREE.Texture(await one(f)); } catch { } }));
+export async function loadMaterials(onStep, keys) {
+  const L = keys || Object.keys(PHOTO).filter(k => !LATE.includes(k)), one = f => loadPicture(new URL('../../assets/mat/' + f, import.meta.url)); let n = 0;
+  const cut = Promise.all((keys ? [] : [['card', 'plants.webp'], ['leaf', 'leaves.webp'], ['leafN', 'leaves_n.jpg']]).map(async ([k, f]) => { try { PLANT[k] = new THREE.Texture(await one(f)); } catch { } }));
   const work = L.slice(), run = async () => { for (let k; (k = work.shift());) { try { pics[k] = await Promise.all([one(k + '.webp'), one(k + '_n.jpg'), one(k + '_h.jpg')]); } catch { delete pics[k]; } onStep?.(++n / L.length); } }; await Promise.all([run(), run(), run(), run(), run(), run(), cut]);
 }
 export const TEX = {};
 /** Set from the quality preset before any material compiles. */
 export const DETAIL = { on: 0 };
-export function bakeTextures(renderer, size = 1024) {
+export function bakeTextures(renderer, size = 1024, keys = null) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); q.frustumCulled = false; sc.add(q);
   const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const ani = Math.min(size > 512 ? 16 : 4, renderer.capabilities.getMaxAnisotropy());
   const map = im => { const t = new THREE.Texture(im); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
-  for (const k in PLANT) if (PLANT[k]) { const t = PLANT[k]; t.colorSpace = k === 'leafN' ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Math.min(8, ani); t.needsUpdate = true; }
-  for (const k in PHOTO) {
+  if (!keys) for (const k in PLANT) if (PLANT[k]) { const t = PLANT[k]; t.colorSpace = k === 'leafN' ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = Math.min(8, ani); t.needsUpdate = true; }
+  for (const k of keys || Object.keys(PHOTO)) {
     const P = pics[k]; if (P) {
       const z = SMALL.has(k) ? Math.max(256, size / 2) : size, mk = () => new THREE.WebGLRenderTarget(z, z, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: ani }), a = mk(), n = mk(), T = P.map(map), U = { c: { value: T[0] }, n: { value: T[1] }, h: { value: T[2] } }, draw = (rt, f) => { q.material = new THREE.ShaderMaterial({ vertexShader: VS, depthTest: false, uniforms: U, fragmentShader: `varying vec2 vUv;uniform sampler2D c,n,h;void main(){gl_FragColor=${f};}` }); renderer.setRenderTarget(rt); renderer.render(sc, cam); q.material.dispose(); };
       draw(a, 'vec4(texture2D(c,vUv).rgb,texture2D(h,vUv).r)'); draw(n, 'vec4(texture2D(n,vUv).rgb,texture2D(h,vUv).g)'); T.forEach(t => t.dispose()); delete pics[k]; TEX[k] = { a: a.texture, n: n.texture }; continue;

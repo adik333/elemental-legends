@@ -34,10 +34,10 @@ const paved = (x, z) => rd(x, z, 6, 72, 12, 58) < 0 || rd(x, z, 33, 66, -18, 22)
 const street = (x, z) => Math.min(Math.abs(x + 24 + Math.sin(z * .04) * 5), Math.abs(x + 62 - Math.sin(z * .05) * 5), Math.abs(z - 64), Math.abs(z - 18), Math.abs(z + 30), Math.abs(z + 78), Math.abs(z + 124));
 
 export const district = {
-  id: 10, name: 'The Ember Quarter', place: 'The Ember Quarter', style: 'ash', film: true, look: 'RONIN', seed: 1010, radius: 168, size: 480, cap: 300, rockCol: 0xa4b4b8, layers: ['grass', 'dirt', 'rock', 'pave'], scale3: .26,
+  id: 10, name: 'The Ember Quarter', place: 'The Ember Quarter', style: 'ash', film: true, look: 'RONIN', seed: 1010, radius: 168, size: 480, cap: 300, rockCol: 0xa4b4b8, layers: ['grass', 'dirt', 'crag', 'slabs'], scale3: .30,
   start: [-.9, 108.6, 0], music: 'temple', flowers: [0xe8d8b0, 0xd88a5a, 0xe8b0c0, 0xd8c070, 0xf0e0d0],
   grass: { base: 0x3c4a22, tip: 0x86884a, dry: 0xb8a468, h: .36, flower: .01, flowerCol: 0xe8c8a0, mask: (x, z) => paved(x, z) ? 0 : smooth(3.2, 5.5, street(x, z)) },
-  atmos: { zenith: 0x7c8cae, horizon: 0xffc07a, cloudLit: 0xffc894, cloudDark: 0x7a6c76, cov: .5, sunCol: 0xffbe7c, sunGlow: 1.25, sunI: 5.6, az: -2.2, el: .2, soft: true, ambI: 1.45, amb: 0xbcc4d8, ground: 0x86786a, envI: .95, fog: .0017, fogY: 12, fogK: .035, fogTint: 0xf2dcc8, exp: .95, sat: 1.06, lift: [.006, .006, .008], gain: [1.01, 1, .98] },
+  atmos: { zenith: 0x7c8cae, horizon: 0xffc07a, cloudLit: 0xffc894, cloudDark: 0x7a6c76, cov: .5, sunCol: 0xffbe7c, sunGlow: 1.25, sunI: 5.6, az: -2.2, el: .2, soft: true, ambI: 1.15, amb: 0xbcc4d8, ground: 0x86786a, envI: .95, fog: .0011, fogY: 12, fogK: .035, fogTint: 0xd8c4b4, exp: .8, sat: 1.06, lift: [.006, .006, .008], gain: [1.01, 1, .98] },
   weather: { leaves: 7, leafCol: [.95, .48, .56, 1], motes: 7, moteCol: [2, 1, .4, .8], embers: 3 },
   folk: 10, folkAt: (x, z) => paved(x, z) && rd(x, z, -18, 19, 76, 134) > 0 && z > 10 && Math.abs(x - 6.5) > 7,
   height,
@@ -150,7 +150,7 @@ function build(L) {
   const S = L.r, C = new City(L); clutter(C); const T = [['a', 9, 7, 2], ['b', 11, 8, 2], ['c', 8, 6.5, 1], ['d', 12, 8, 3], ['e', 14, 7.5, 2]]; for (const [k, w, d, n] of T) { C.type('h:' + k, 'ash', house(w, d, n), far(w, d, n), 11); C.type('o:' + k, 'ash', house(w, d, n, { open: 1, lit: .34 }), far(w, d, n), 23); }
   C.type('pagoda', 'ash', pagoda(4.6, 5), pagoda(4.6, 5, 1)); C.type('keep', 'ash', keep); C.type('stall', 'ash', q => K.stall(q, 0, 0, 0, ['clothAsh', 'clothRust'])); C.type('stall2', 'ash', q => K.stall(q, 0, 0, 0, ['clothAsh', 'clothInk']));
   // ---- levels held by masonry
-  const M = (x0, z0, x1, z1, a, b, t = 1.3) => masonry(L, [x0, z0], [x1, z1], a, b, t);
+  const M = (x0, z0, x1, z1, a, b, t) => masonry(L, [x0, z0], [x1, z1], a, b, t);
   M(-19, 106.4, 1.4, 106.4, LOW, TOP); M(11.6, 106.4, 20, 106.4, LOW, TOP); M(19.4, 106, 19.4, 135, LOW, TOP); M(-18.4, 106, -18.4, 135, LOW, TOP);
   M(5.4, 58.4, 22.6, 58.4, LOW, MID); M(39.4, 58.4, 73, 58.4, LOW, MID); M(5.8, 12, 5.8, 59, LOW, MID); M(5.4, 12, 33, 12, LOW, MID); M(32.6, 22.4, 38.8, 22.4, MID, GATE); M(53.2, 22.4, 67, 22.4, MID, GATE); M(32.8, -18, 32.8, 23, LOW, GATE); M(66.4, 10, 66.4, 23, MID, GATE);
   M(-45, 104.4, -18, 104.4, LOW, 20); M(-45, 77.6, -18, 77.6, LOW, 20); M(-18.6, 77, -18.6, 105, LOW, 20); M(-44.4, 77, -44.4, 105, LOW, 20);
